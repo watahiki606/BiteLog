@@ -102,7 +102,8 @@ struct ScaleStageContent: View {
 /// 段階を表す大きな丸い印。`NutrientRing` と同じく、色の薄い円の地、外周の輪、中央の絵でできている。
 ///
 /// 動きは段階ごとに違う。探している間は輪の一部が回り、乗るのを待つ間は輪が脈を打つ。
-/// 視差効果を減らす設定では、どちらも動かさない。
+/// 視差効果を減らす設定では回転だけをやめ、弧の濃さを変える。濃さの変化は視差効果を減らす
+/// 設定でも許される動きなので、測っている途中だと伝えることはやめない。
 struct ScaleStageBadge: View {
   let stage: MeasurementStage
 
@@ -116,9 +117,6 @@ struct ScaleStageBadge: View {
 
   /// 失敗の色は既存の失敗表示が使う赤に合わせる。それ以外はアクセントカラー
   private var color: Color { stage == .failed ? .red : .accentColor }
-
-  @State private var rotation = 0.0
-  @State private var isPulsing = false
 
   var body: some View {
     ZStack {
@@ -134,41 +132,38 @@ struct ScaleStageBadge: View {
       Image(systemName: stage.content.symbol)
         .font(.system(size: size * 0.4, weight: .semibold))
         .foregroundStyle(color)
-        .symbolEffect(
-          .variableColor.iterative, options: .repeating,
-          isActive: stage == .searching && !reduceMotion
-        )
-        .symbolEffect(
-          .pulse, options: .repeating, isActive: stage == .waitingForStep && !reduceMotion)
+        // どちらも濃さだけが変わる効果なので、視差効果を減らす設定でも止めない
+        .symbolEffect(.variableColor.iterative, options: .repeating, isActive: stage == .searching)
+        .symbolEffect(.pulse, options: .repeating, isActive: stage == .waitingForStep)
     }
     .frame(width: size, height: size)
-    // 段階が変わるたびに作り直し、動きを最初から始める
-    .id(stage)
-    .onAppear { startMotion() }
     .accessibilityHidden(true)
   }
 
-  /// 外周の輪。探している間は一部だけの弧、それ以外は全周
+  /// 外周の輪。探している間は一部だけの弧、それ以外は全周。
+  ///
+  /// 動きは時刻から毎フレーム求める。表示されたときに値を切り替えて `repeatForever` で
+  /// 回し続ける形は、探す段階から乗る段階へ切り替わった直後だと動き出さない。
   @ViewBuilder
   private var ring: some View {
     switch stage {
     case .searching:
-      Circle()
-        .inset(by: lineWidth / 2)
-        .trim(from: 0, to: 0.28)
-        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-        .rotationEffect(.degrees(rotation - 90))
-        .animation(
-          reduceMotion ? nil : .linear(duration: 1.2).repeatForever(autoreverses: false),
-          value: rotation)
+      TimelineView(.animation) { context in
+        let time = context.date.timeIntervalSinceReferenceDate
+        Circle()
+          .inset(by: lineWidth / 2)
+          .trim(from: 0, to: 0.28)
+          .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+          .rotationEffect(.degrees(reduceMotion ? -90 : Self.phase(time, period: 1.2) * 360 - 90))
+          .opacity(reduceMotion ? Self.breath(time, period: 1.6) : 1)
+      }
     case .waitingForStep:
-      Circle()
-        .inset(by: lineWidth / 2)
-        .stroke(color, lineWidth: lineWidth)
-        .opacity(isPulsing ? 0.35 : 1)
-        .animation(
-          reduceMotion ? nil : .easeInOut(duration: 1.4).repeatForever(autoreverses: true),
-          value: isPulsing)
+      TimelineView(.animation) { context in
+        Circle()
+          .inset(by: lineWidth / 2)
+          .stroke(color, lineWidth: lineWidth)
+          .opacity(Self.breath(context.date.timeIntervalSinceReferenceDate, period: 2.8))
+      }
     case .reading, .failed:
       Circle()
         .inset(by: lineWidth / 2)
@@ -176,13 +171,14 @@ struct ScaleStageBadge: View {
     }
   }
 
-  private func startMotion() {
-    guard !reduceMotion else { return }
-    switch stage {
-    case .searching: rotation = 360
-    case .waitingForStep: isPulsing = true
-    case .reading, .failed: break
-    }
+  /// 周期の中でどこまで進んだかを 0 以上 1 未満で返す
+  private static func phase(_ time: TimeInterval, period: TimeInterval) -> Double {
+    time.truncatingRemainder(dividingBy: period) / period
+  }
+
+  /// 濃さを 1 と 0.35 の間でなめらかに行き来させる
+  private static func breath(_ time: TimeInterval, period: TimeInterval) -> Double {
+    0.675 + 0.325 * cos(2 * .pi * phase(time, period: period))
   }
 }
 
