@@ -484,3 +484,11 @@
 "NutrientInfo.Source.EHealthNet" = "MHLW e-Health Net: %@";
 "NutrientInfo.Source.HFNet" = "NIHN Safety and Effectiveness Information on Health Foods: %@";
 "Shows what this nutrient does" = "Shows what this nutrient does";
+
+// 測っている間の段階
+"Please wait a moment" = "Please wait a moment";
+"We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off" = "We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off.";
+"Stay on the scale until it finishes" = "Stay on the scale until it finishes.";
+"You can step off now" = "You can step off now";
+"Measurement complete. Your result will appear shortly" = "Measurement complete. Your result will appear shortly.";
+"Could not measure" = "Could not measure";

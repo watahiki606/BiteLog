@@ -510,3 +510,11 @@
 "NutrientInfo.Source.EHealthNet" = "厚生労働省 e-ヘルスネット「%@」";
 "NutrientInfo.Source.HFNet" = "国立健康・栄養研究所「健康食品」の安全性・有効性情報「%@」";
 "Shows what this nutrient does" = "栄養素の説明を開きます";
+
+// 測っている間の段階
+"Please wait a moment" = "少しお待ちください";
+"We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off" = "乗れるようになったら、ここでお知らせします。しばらく変わらないときは、電源が切れた状態で体組成計の通信ボタンを押してください";
+"Stay on the scale until it finishes" = "測り終わるまで、乗ったままお待ちください";
+"You can step off now" = "降りてかまいません";
+"Measurement complete. Your result will appear shortly" = "測り終わりました。このあと結果が出ます";
+"Could not measure" = "測れませんでした";
