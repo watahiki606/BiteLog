@@ -702,13 +702,17 @@ struct BodyCompositionModelTests {
     #expect(model.newResult?.weightKg == 61.2)
   }
 
-  @Test func 段階の表は三段の進み具合と失敗を分けて持つ() {
-    let steps = MeasurementStage.allCases.compactMap(\.content.stepIndex)
-    #expect(steps == [0, 1, 2])
-    #expect(MeasurementStage.failed.content.stepIndex == nil)
+  @Test func 段階ごとに絵と見出しが違う() {
     let symbols = Set(MeasurementStage.allCases.map(\.content.symbol))
+    let titles = Set(MeasurementStage.allCases.map(\.content.title))
     #expect(symbols.count == MeasurementStage.allCases.count)
-    #expect(MeasurementStage.stepTitles.count == 3)
+    #expect(titles.count == MeasurementStage.allCases.count)
+  }
+
+  @Test func カードの1行はシートの見出しと同じ言葉を出す() {
+    for stage in [MeasurementStage.searching, .waitingForStep, .reading] {
+      #expect(stage.cardLine(waitingForNext: false) == stage.content.title)
+    }
   }
 
   @Test func 結果を見ているときのカードの1行は乗り直せば切り替わると伝える() {

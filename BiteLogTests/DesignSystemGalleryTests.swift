@@ -283,7 +283,7 @@ private struct BodyGalleryView: View {
             onMeasure: {}, onStop: {})
           BodyCompositionActionView(
             hasMeasurementToday: true, activity: .idle, canMeasure: true,
-            failure: "体組成計が見つかりませんでした。電源が入っていない状態で通信ボタンを押してから、もう一度試してください",
+            failure: "体組成計が見つかりませんでした。電源が切れた状態で体組成計の通信ボタンを押してから、もう一度試してください",
             onMeasure: {}, onStop: {})
         }
       }
@@ -335,7 +335,7 @@ private struct ScaleStageGalleryView: View {
   var body: some View {
     ScaleStageContent(
       stage: stage,
-      failureMessage: "体組成計が見つかりませんでした。電源が入っていない状態で通信ボタンを押してから、もう一度試してください",
+      failureMessage: "体組成計が見つかりませんでした。電源が切れた状態で体組成計の通信ボタンを押してから、もう一度試してください",
       onStop: {}, onRetry: {}, onClose: {}
     )
     .frame(minHeight: 700)

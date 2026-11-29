@@ -23,70 +23,58 @@ enum MeasurementStage: Equatable, CaseIterable {
     }
   }
 
-  /// 段階の見せ方の表。
+  /// 段階の見せ方の表。見出しは、いま利用者がすることを言う。
+  /// 体組成計とのやり取りのような仕組みは見せない。乗る人が知りたいのは、待つのか、乗るのか、
+  /// 降りてよいのかだけなので。
   struct Content {
     /// 大きな丸い印の中の絵
     let symbol: String
     let title: String
     /// 見出しの下の補足。失敗は文面が測るたびに変わるので持たない
     let detail: String?
-    /// カードの下段に出す1行。失敗はカードが文面そのものを出すので持たない
-    let cardLine: String?
-    /// 進み具合の何段目か。失敗は進み具合を出さない
-    let stepIndex: Int?
   }
 
   var content: Content {
     switch self {
     case .searching:
       return Content(
-        symbol: "antenna.radiowaves.left.and.right",
-        title: NSLocalizedString("Looking for the scale", comment: "Scale stage title"),
+        symbol: "ellipsis",
+        title: NSLocalizedString("Please wait a moment", comment: "Scale stage title"),
         detail: NSLocalizedString(
-          "If it is not found, press the scale's communication button while it is off",
-          comment: "Scale stage detail"),
-        cardLine: NSLocalizedString("Looking for the scale", comment: "Scale import status"),
-        stepIndex: 0)
+          "We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off",
+          comment: "Scale stage detail"))
     case .waitingForStep:
       return Content(
         symbol: "shoeprints.fill",
         title: NSLocalizedString("Step on the scale", comment: "Scale stage title"),
         detail: NSLocalizedString(
-          "Stay on the scale until it finishes", comment: "Scale stage detail"),
-        cardLine: NSLocalizedString("Step on the scale", comment: "Scale import status"),
-        stepIndex: 1)
+          "Stay on the scale until it finishes", comment: "Scale stage detail"))
     case .reading:
       return Content(
         symbol: "checkmark",
-        title: NSLocalizedString("Measurement complete", comment: "Scale stage title"),
+        title: NSLocalizedString("You can step off now", comment: "Scale stage title"),
         detail: NSLocalizedString(
-          "Receiving the result. You can step off now", comment: "Scale stage detail"),
-        cardLine: NSLocalizedString("Receiving measurements", comment: "Scale import status"),
-        stepIndex: 2)
+          "Measurement complete. Your result will appear shortly", comment: "Scale stage detail"))
     case .failed:
       return Content(
         symbol: "exclamationmark.triangle",
         title: NSLocalizedString("Could not measure", comment: "Scale stage title"),
-        detail: nil, cardLine: nil, stepIndex: nil)
+        detail: nil)
     }
   }
 
-  /// カードの下段の1行。結果を開いたまま次を待っているときは、乗り直せば切り替わることを伝える。
+  /// カードの下段の1行。シートと同じ見出しを出し、シートを閉じても同じ言葉で続きが分かるようにする。
+  ///
+  /// 結果を開いたまま次を待っているときは、乗り直せば切り替わることを伝える。
   /// 結果を見ている人に「乗ってください」と出すと、測れていなかったように読める。
+  /// 失敗はカードが文面そのものを出すので持たない。
   func cardLine(waitingForNext: Bool) -> String? {
-    if self == .waitingForStep, waitingForNext {
+    switch self {
+    case .failed: return nil
+    case .waitingForStep where waitingForNext:
       return NSLocalizedString(
         "Step on again to see the next result", comment: "Scale import status")
+    default: return content.title
     }
-    return content.cardLine
-  }
-
-  /// 進み具合の3段。済んだか、いまか、まだかを `stepIndex` と比べて決める
-  static var stepTitles: [String] {
-    [
-      NSLocalizedString("Scale step: find", comment: "Scale stage progress"),
-      NSLocalizedString("Scale step: step on", comment: "Scale stage progress"),
-      NSLocalizedString("Scale step: receive", comment: "Scale stage progress"),
-    ]
   }
 }

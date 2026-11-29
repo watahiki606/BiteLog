@@ -237,7 +237,7 @@ final class TanitaScaleConnection: NSObject, ObservableObject {
   private func send(_ message: TanitaMessage) {
     if message.command == TanitaCommand.startMeasurement.rawValue {
       state = .waitingForStep
-      scheduleTimeout(timeouts.measurement, "測定の応答がありませんでした。体重計に乗ってからもう一度試してください")
+      scheduleTimeout(timeouts.measurement, "乗らないまま時間がたったので、止めました。もう一度試してください")
     }
     note(String(format: "送信 %04x (%dバイト)", message.command, message.encoded.count))
     writeQueue += TanitaFraming.frames(for: message.encoded)
@@ -318,7 +318,7 @@ extension TanitaScaleConnection: CBCentralManagerDelegate {
       state = .scanning
       central.scanForPeripherals(withServices: [Self.serviceUUID])
       // 見つからないまま探し続けると Bluetooth を使ったまま放置になる
-      scheduleTimeout(timeouts.discovery, "体組成計が見つかりませんでした。電源が入っていない状態で通信ボタンを押してから、もう一度試してください")
+      scheduleTimeout(timeouts.discovery, "体組成計が見つかりませんでした。電源が切れた状態で体組成計の通信ボタンを押してから、もう一度試してください")
     case .unauthorized:
       fail("Bluetooth の使用が許可されていません")
     case .poweredOff:

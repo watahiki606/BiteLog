@@ -512,12 +512,9 @@
 "Shows what this nutrient does" = "栄養素の説明を開きます";
 
 // 測っている間の段階
-"If it is not found, press the scale's communication button while it is off" = "見つからないときは、電源が切れた状態で体組成計の通信ボタンを押してください";
+"Please wait a moment" = "少しお待ちください";
+"We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off" = "乗れるようになったら、ここでお知らせします。しばらく変わらないときは、電源が切れた状態で体組成計の通信ボタンを押してください";
 "Stay on the scale until it finishes" = "測り終わるまで、乗ったままお待ちください";
-"Measurement complete" = "測り終わりました";
-"Receiving the result. You can step off now" = "結果を受け取っています。降りてもかまいません";
+"You can step off now" = "降りてかまいません";
+"Measurement complete. Your result will appear shortly" = "測り終わりました。このあと結果が出ます";
 "Could not measure" = "測れませんでした";
-"Scale step: find" = "探す";
-"Scale step: step on" = "乗る";
-"Scale step: receive" = "受け取る";
-"Step %1$d of %2$d" = "%2$d段階のうち%1$d段階目";
