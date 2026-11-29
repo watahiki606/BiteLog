@@ -190,19 +190,39 @@ struct ScaleStageBadge: View {
 
 // MARK: - 進み具合
 
-/// 「探す」「乗る」「受け取る」の3段。済んだ段には印を付け、いまの段を強く、まだの段は薄く出す。
+/// 「探す」「乗る」「受け取る」の3段。細い線を3本並べ、いまの段までを色で埋める。
+/// 文字はいまの段だけを太く濃くし、ほかは薄くする。
+///
+/// 段ごとに丸い印を付けるとラジオボタンに見え、押せそうに見える。線と文字だけなら
+/// 押せるものに見えず、どこまで進んだかが線の埋まり方で分かる。
 struct ScaleStageProgress: View {
   /// いまの段。0から数える
   let current: Int
 
+  @Environment(\.colorSchemeContrast) private var contrast
+
   private var titles: [String] { MeasurementStage.stepTitles }
 
   var body: some View {
-    // 大きな文字では3つを横に並べると文字が折り返して読めなくなる
+    // 大きな文字では3つの見出しが段の幅に収まらず、1字ずつ折り返して読めなくなる。
+    // そのときは線の下に、いまの段の見出しだけを出す
     ViewThatFits(in: .horizontal) {
-      HStack(alignment: .top, spacing: 20) { steps }
-      VStack(alignment: .leading, spacing: 12) { steps }
+      HStack(alignment: .top, spacing: 8) {
+        ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
+          VStack(spacing: 8) {
+            bar(index)
+            label(title, index: index)
+          }
+        }
+      }
+      VStack(spacing: 8) {
+        HStack(spacing: 8) {
+          ForEach(titles.indices, id: \.self) { bar($0) }
+        }
+        label(titles[current], index: current)
+      }
     }
+    .frame(maxWidth: 280)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       String(
@@ -212,23 +232,21 @@ struct ScaleStageProgress: View {
     .accessibilityValue(titles[current])
   }
 
-  private var steps: some View {
-    ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-      step(title: title, index: index)
-    }
+  private func bar(_ index: Int) -> some View {
+    Capsule()
+      .fill(
+        index <= current
+          ? Color.accentColor : Color.secondary.opacity(contrast == .increased ? 0.5 : 0.25)
+      )
+      .frame(height: 4)
+      .frame(maxWidth: .infinity)
   }
 
-  private func step(title: String, index: Int) -> some View {
-    let isDone = index < current
-    let isCurrent = index == current
-    return HStack(spacing: 6) {
-      Image(systemName: isDone ? "checkmark.circle.fill" : isCurrent ? "circle.inset.filled" : "circle")
-        .foregroundStyle(isDone || isCurrent ? Color.accentColor : Color.secondary.opacity(0.5))
-      Text(title)
-        .font(.subheadline.weight(isCurrent ? .bold : .regular))
-        .foregroundStyle(isCurrent ? Color.primary : Color.secondary.opacity(isDone ? 1 : 0.7))
-        .fixedSize(horizontal: false, vertical: true)
-    }
+  private func label(_ title: String, index: Int) -> some View {
+    Text(title)
+      .font(.subheadline.weight(index == current ? .bold : .regular))
+      .foregroundStyle(index == current ? Color.primary : Color.secondary)
+      .lineLimit(1)
   }
 }
 
