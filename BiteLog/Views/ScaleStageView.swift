@@ -101,13 +101,14 @@ struct ScaleStageContent: View {
 
 /// 段階を表す大きな丸い印。`NutrientRing` と同じく、色の薄い円の地、外周の輪、中央の絵でできている。
 ///
-/// 動きは段階ごとに違う。探している間は輪の一部が回り、乗るのを待つ間は輪が脈を打つ。
-/// 視差効果を減らす設定では回転だけをやめ、弧の濃さを変える。濃さの変化は視差効果を減らす
-/// 設定でも許される動きなので、測っている途中だと伝えることはやめない。
+/// 探している間は点線の輪の中で電波が濃くなっていき、乗るのを待つ間は実線の輪と足あとが脈を打つ。
+/// 輪の形と動き方の両方が違うので、2つの段階を見分けられる。
+///
+/// 動きは濃さの変化だけにする。濃さの変化は視差効果を減らす設定でも許される動きなので、
+/// 設定のオンとオフで同じ見た目になる。
 struct ScaleStageBadge: View {
   let stage: MeasurementStage
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorSchemeContrast) private var contrast
 
   /// 文字サイズには追随させるが、画面を埋めない範囲で頭打ちにする
@@ -123,16 +124,11 @@ struct ScaleStageBadge: View {
       Circle()
         .fill(color.opacity(contrast == .increased ? 0.3 : 0.15))
 
-      Circle()
-        .inset(by: lineWidth / 2)
-        .stroke(color.opacity(contrast == .increased ? 0.35 : 0.2), lineWidth: lineWidth)
-
       ring
 
       Image(systemName: stage.content.symbol)
         .font(.system(size: size * 0.4, weight: .semibold))
         .foregroundStyle(color)
-        // どちらも濃さだけが変わる効果なので、視差効果を減らす設定でも止めない
         .symbolEffect(.variableColor.iterative, options: .repeating, isActive: stage == .searching)
         .symbolEffect(.pulse, options: .repeating, isActive: stage == .waitingForStep)
     }
@@ -140,35 +136,45 @@ struct ScaleStageBadge: View {
     .accessibilityHidden(true)
   }
 
-  /// 外周の輪。探している間は一部だけの弧、それ以外は全周。
-  ///
-  /// 動きは時刻から毎フレーム求める。表示されたときに値を切り替えて `repeatForever` で
-  /// 回し続ける形は、探す段階から乗る段階へ切り替わった直後だと動き出さない。
+  /// 外周の輪。探している間は点線、それ以外は実線。
   @ViewBuilder
   private var ring: some View {
+    let circle = Circle().inset(by: lineWidth / 2)
     switch stage {
     case .searching:
-      TimelineView(.animation) { context in
-        let time = context.date.timeIntervalSinceReferenceDate
-        Circle()
-          .inset(by: lineWidth / 2)
-          .trim(from: 0, to: 0.28)
-          .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-          .rotationEffect(.degrees(reduceMotion ? -90 : Self.phase(time, period: 1.2) * 360 - 90))
-          .opacity(reduceMotion ? Self.breath(time, period: 1.6) : 1)
-      }
+      // 回る弧にしない。視差効果を減らす設定で回転を止めると、弧が一か所で止まって
+      // 壊れたように見える。点線なら止まっていて自然で、まだつながっていないことも表せる。
+      // 動いていることは中央の電波の濃さの変化で伝える
+      circle.stroke(
+        color,
+        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: [0, dotSpacing]))
     case .waitingForStep:
-      TimelineView(.animation) { context in
-        Circle()
-          .inset(by: lineWidth / 2)
-          .stroke(color, lineWidth: lineWidth)
-          .opacity(Self.breath(context.date.timeIntervalSinceReferenceDate, period: 2.8))
+      ZStack {
+        track
+        // 動きは時刻から毎フレーム求める。表示されたときに値を切り替えて `repeatForever` で
+        // 動かす形は、探す段階から乗る段階へ切り替わった直後だと動き出さない
+        TimelineView(.animation) { context in
+          circle
+            .stroke(color, lineWidth: lineWidth)
+            .opacity(Self.breath(context.date.timeIntervalSinceReferenceDate, period: 2.8))
+        }
       }
     case .reading, .failed:
-      Circle()
-        .inset(by: lineWidth / 2)
-        .stroke(color, lineWidth: lineWidth)
+      circle.stroke(color, lineWidth: lineWidth)
     }
+  }
+
+  /// 脈を打つ輪が薄くなったときにも、輪の位置が分かるように下に敷く
+  private var track: some View {
+    Circle()
+      .inset(by: lineWidth / 2)
+      .stroke(color.opacity(contrast == .increased ? 0.35 : 0.2), lineWidth: lineWidth)
+  }
+
+  /// 点線の点の間隔。一周がちょうど割り切れる間隔にして、継ぎ目で点が重ならないようにする
+  private var dotSpacing: CGFloat {
+    let circumference = CGFloat.pi * (size - lineWidth)
+    return circumference / 20
   }
 
   /// 周期の中でどこまで進んだかを 0 以上 1 未満で返す
