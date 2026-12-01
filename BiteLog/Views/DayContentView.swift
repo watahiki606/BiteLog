@@ -201,6 +201,9 @@ struct DayContentView: View {
         addedTotals: NutrientTotals(items: dayLogItems.map(\.nutritionValues)),
         referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile()
       )
+      // 画面全体で払えるようにすると、記録の行を左へ払って消す操作と取り合い、
+      // 行の上では削除が出ずに日が変わる。行を持たないこのカードの上だけで受ける
+      .swipesBetweenDays(date: date, onSelect: onSelectDate)
       // カードの地と角丸は DailyTotalsView が持つ。リストの行の地を敷くと二重になる
       .listRowInsets(EdgeInsets())
       .listRowBackground(Color.clear)
