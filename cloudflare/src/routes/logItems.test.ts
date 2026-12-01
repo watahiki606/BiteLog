@@ -223,6 +223,93 @@ describe('PUT /api/log-items/:id と前回の量', () => {
   });
 });
 
+describe('PUT /api/log-items/:id で日付を変える', () => {
+  // 今日の食事として記録したものを、昨日の食事に直す使い方
+  const FM = 'fm-move';
+
+  beforeEach(async () => {
+    await env.DB.prepare('DELETE FROM user_food_stats').run();
+    await insertFoodMaster(FM, { calories: 100, portionSize: 100 }).run();
+  });
+
+  async function call(userId: string, path: string, method: string, body?: unknown) {
+    return SELF.fetch(`http://localhost${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${await jwtFor(userId)}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  async function recordToday(userId: string, id: string) {
+    const res = await call(userId, '/api/log-items', 'POST', {
+      id, timestamp: '2026-12-02T03:15:00Z', logDate: '2026-12-02', mealType: 'Dinner',
+      numberOfServings: 150, foodMasterId: FM,
+    });
+    expect(res.status).toBe(201);
+  }
+
+  async function idsOn(userId: string, logDate: string) {
+    const res = await call(userId, `/api/log-items?logDate=${logDate}`, 'GET');
+    const { items } = await res.json<{ items: Array<{ id: string }> }>();
+    return items.map(i => i.id);
+  }
+
+  it('日付と時刻を送ると、その日の記録として返し、その日の一覧に出る', async () => {
+    await recordToday('user-a', 'log-1');
+
+    const res = await call('user-a', '/api/log-items/log-1', 'PUT', {
+      logDate: '2026-12-01', timestamp: '2026-12-01T03:15:00Z',
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      logDate: '2026-12-01', timestamp: '2026-12-01T03:15:00Z', mealType: 'Dinner', numberOfServings: 150,
+    });
+    expect(await idsOn('user-a', '2026-12-01')).toEqual(['log-1']);
+    expect(await idsOn('user-a', '2026-12-02')).toEqual([]);
+  });
+
+  it('統計の日ごとの合計も、移した先の日に入る', async () => {
+    await recordToday('user-a', 'log-1');
+
+    await call('user-a', '/api/log-items/log-1', 'PUT', { logDate: '2026-12-01' });
+
+    const res = await call('user-a', '/api/statistics/daily?from=2026-12-01&to=2026-12-02', 'GET');
+    const { items } = await res.json<{ items: Array<{ date: string; calories: number }> }>();
+    const calories = Object.fromEntries(items.map(i => [i.date, i.calories]));
+    expect(calories['2026-12-01']).toBeCloseTo(150, 6);
+    expect(calories['2026-12-02'] ?? 0).toBe(0);
+  });
+
+  it('日付だけ変えても、使った回数と前回の量は変わらない', async () => {
+    await recordToday('user-a', 'log-1');
+
+    await call('user-a', '/api/log-items/log-1', 'PUT', { logDate: '2026-12-01' });
+
+    const food = await (await call('user-a', `/api/food-masters/${FM}`, 'GET'))
+      .json<{ usageCount: number; lastNumberOfServings: number }>();
+    expect(food).toMatchObject({ usageCount: 1, lastNumberOfServings: 150 });
+  });
+
+  it('日付の形が違えば 400 で、記録は動かない', async () => {
+    await recordToday('user-a', 'log-1');
+
+    const res = await call('user-a', '/api/log-items/log-1', 'PUT', { logDate: '2026/12/01' });
+
+    expect(res.status).toBe(400);
+    expect(await idsOn('user-a', '2026-12-02')).toEqual(['log-1']);
+  });
+
+  it('ほかの人の記録の日付は変えられない', async () => {
+    await recordToday('user-a', 'log-1');
+
+    const res = await call('user-b', '/api/log-items/log-1', 'PUT', { logDate: '2026-12-01' });
+
+    expect(res.status).toBe(404);
+    expect(await idsOn('user-a', '2026-12-02')).toEqual(['log-1']);
+  });
+});
+
 describe('POST /api/log-items/batch と使った回数・前回の量', () => {
   // 前日の食事を複製すると、まとめて記録を作る。1件ずつ作ったときと同じく、使った回数と前回の量を数える
   const FM = 'fm-batch';
