@@ -347,8 +347,13 @@ struct DayContentView: View {
     return Section {
       ForEach(mealItems, id: \.id) { item in
         ItemRowView(item: item, onUpdate: { updated in
-          if let index = dayLogItems.firstIndex(where: { $0.id == updated.id }) {
+          guard let index = dayLogItems.firstIndex(where: { $0.id == updated.id }) else { return }
+          if updated.logDate == logDateString {
             dayLogItems[index] = updated
+          } else {
+            // 別の日へ移した記録はこの日から外す。移った先の日のリングは手元に記録が無いので読み直す
+            dayLogItems.remove(at: index)
+            Task { await loadWeekCalories() }
           }
         })
         .cardRow()
@@ -626,6 +631,13 @@ extension LogItemDTO {
     let formatter = DateFormatter()
     formatter.dateFormat = "yyyy-MM-dd"
     return formatter.string(from: date)
+  }
+
+  /// `formatLogDate` の逆。読んだ日を書き戻すと同じ文字列になるよう、書式の作りをそろえる
+  static func day(fromLogDate logDate: String) -> Date? {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.date(from: logDate)
   }
 
   /// 記録の時刻。対象の日に、いま記録している時刻を合わせる。

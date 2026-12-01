@@ -269,18 +269,26 @@ struct LogItemUpdateDTO: Codable {
   var numberOfServings: Double?
   var mealType: String?
   var timestamp: String?
+  var logDate: String?
 }
 
 extension LogItemUpdateDTO {
   /// 変わった項目だけを入れる。
   ///
   /// 量を送るとサーバーはその食品の「前回の量」をこの記録の量で上書きする。
-  /// 古い記録の食事だけを移したときに前回の量が変わらないよう、変わっていない量は送らない。
-  init(changesFrom item: LogItemDTO, numberOfServings: Double, mealType: MealType) {
+  /// 古い記録の食事や日付だけを移したときに前回の量が変わらないよう、変わっていない量は送らない。
+  ///
+  /// 日付を変えるときは時刻も同じ日へ動かす。一覧と統計は日付で集めるが、CSV の書き出しは
+  /// 時刻の日付を使うので、片方だけ動かすと書き出した記録が元の日に残る。
+  init(changesFrom item: LogItemDTO, numberOfServings: Double, mealType: MealType, day: Date) {
+    let logDate = LogItemDTO.formatLogDate(day)
+    let movesDay = logDate != item.logDate
     self.init(
       numberOfServings: numberOfServings == item.numberOfServings ? nil : numberOfServings,
       mealType: mealType == item.mealType ? nil : mealType.rawValue,
-      timestamp: nil)
+      timestamp: movesDay
+        ? ISO8601DateFormatter().string(from: LogItemDTO.timestamp(for: day, now: item.timestamp)) : nil,
+      logDate: movesDay ? logDate : nil)
   }
 }
 
