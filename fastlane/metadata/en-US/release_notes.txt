@@ -1,5 +1,4 @@
-You can now move a logged entry to a different meal.
+You can now change the date of a logged meal afterward.
 
-- In the editor that opens when you tap an entry, choose Breakfast, Lunch, Dinner, or Snack again. The amount stays the same
-- When you measure with the body composition scale, the screen shows in large type whether to wait, step on, or step off
-- Fixed an issue where saving an edited food could show an error even though it was saved
+- In the editor that opens when you tap an entry, you can pick a different date
+- On the Log screen, swipe the daily total card left or right to move to the previous or next day
