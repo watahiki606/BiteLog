@@ -10,8 +10,8 @@ struct DayContentView: View {
   @EnvironmentObject private var nutritionGoalsManager: NutritionGoalsManager
   @StateObject private var bodyComposition = BodyCompositionModel()
 
-  @State private var dayLogItems: [LogItemDTO] = []
-  @State private var isLoading = false
+  /// 日ごとの記録。表示中の日と、先に読んでおいた前後の日を持つ。キーが無い日はまだ読んでいない
+  @State private var logItemsByDate: [String: [LogItemDTO]] = [:]
   /// 読み込めなかった状態。0件と区別する。同じ見た目で出すと、
   /// 記録が残っているのにもう一度記録し直す操作を誘発する。
   @State private var loadFailed = false
@@ -19,15 +19,20 @@ struct DayContentView: View {
   @State private var editMode: EditMode = .inactive
   @State private var selectedItemIDs: Set<UUID> = []
   @State private var showsAllNutrients = false
-  /// 週の帯に出す、日ごとの摂取カロリー。めくる先のリングも出せるよう、前後の週も持つ。
-  @State private var weekCalories: [String: Double] = [:]
-  /// `dayLogItems` がどの日の記録か。日を移った直後はまだ前の日の記録が入っている。
-  @State private var loadedLogDate: String?
+  /// 週の集計を日ごとにまとめた合計。週の帯のリングと、めくる先の合計のカードに出す。
+  /// めくる先も出せるよう、前後の週も持つ。
+  @State private var weekSummaries: [String: NutrientTotals] = [:]
 
   @State private var deleteAllTrigger = 0
   @State private var deletedCount = 0
 
   private var logDateString: String { LogItemDTO.formatLogDate(date) }
+  /// 表示中の日の記録を読み終えたか。読み終えるまでは、ほかの日の記録を出さない
+  private var isDayLoaded: Bool { logItemsByDate[logDateString] != nil }
+  private var dayLogItems: [LogItemDTO] {
+    get { logItemsByDate[logDateString] ?? [] }
+    nonmutating set { logItemsByDate[logDateString] = newValue }
+  }
   private var taskID: String { "\(logDateString)-\(refreshTrigger)-\(deleteAllTrigger)" }
   private var weekDays: [Date] { WeekStripView.days(containing: date) }
   /// 同じ週の中で日を移っても読み直さない。週が変わったときと記録が変わったときだけ読む
@@ -97,9 +102,15 @@ struct DayContentView: View {
     }
     .task(id: taskID) {
       await loadLogItems()
+      await loadNeighborDays()
     }
     .task(id: weekTaskID) {
-      await loadWeekCalories()
+      await loadWeekSummaries()
+    }
+    // 記録が足されたり直されたりしたら、先に読んでおいた前後の日を捨てる。
+    // 編集で別の日へ移った記録が、移る前の日に残って見える
+    .onChange(of: refreshTrigger) {
+      logItemsByDate = logItemsByDate.filter { $0.key == logDateString }
     }
     // 記録の読み込みとは別に走らせる。体組成が取れなくても記録の表示は待たせない
     .task(id: taskID) {
@@ -123,7 +134,8 @@ struct DayContentView: View {
       measurementSheet
     }
     .onReceive(NotificationCenter.default.publisher(for: .allDataDeleted)) { _ in
-      dayLogItems = []
+      logItemsByDate = [:]
+      weekSummaries = [:]
       deleteAllTrigger += 1
     }
   }
@@ -136,11 +148,18 @@ struct DayContentView: View {
 
       bodyCompositionSection
 
-      ForEach(loggedMealTypes, id: \.self) { mealType in
-        mealSection(for: mealType)
-      }
+      if isDayLoaded {
+        ForEach(loggedMealTypes, id: \.self) { mealType in
+          mealSection(for: mealType)
+        }
 
-      unloggedMealsSection
+        unloggedMealsSection
+      } else if !loadFailed {
+        // 読み終えるまで、未記録の食事を並べない。何も食べていない日に見える
+        ProgressView()
+          .frame(maxWidth: .infinity)
+          .listRowBackground(Color.clear)
+      }
     }
     .listStyle(.insetGrouped)
     // 最後の行が左下の追加ボタンに隠れないよう、下に余白を足す
@@ -150,11 +169,6 @@ struct DayContentView: View {
       await loadLogItems()
     }
     .sensoryFeedback(.impact, trigger: deletedCount)
-    .overlay {
-      if isLoading && dayLogItems.isEmpty {
-        ProgressView()
-      }
-    }
   }
 
   // MARK: - 週の帯
@@ -163,7 +177,7 @@ struct DayContentView: View {
     Section {
       WeekStripView(
         selectedDate: date,
-        caloriesByDate: weekCaloriesIncludingToday,
+        caloriesByDate: weekCalories,
         targetCalories: nutritionGoalsManager.targetCalories,
         onSelect: onSelectDate
       )
@@ -172,39 +186,61 @@ struct DayContentView: View {
     }
   }
 
-  /// 表示中の日は、手元の記録から出した合計で上書きする。
-  /// 週の集計は読み込んだ時点のものなので、この画面で消した記録が反映されない。
-  /// 別の日の合計で上書きしないよう、その日の記録を読み終えてから行う。
-  private var weekCaloriesIncludingToday: [String: Double] {
-    var merged = weekCalories
-    if loadedLogDate == logDateString {
-      merged[logDateString] = dailyTotals.calories
+  private var weekCalories: [String: Double] {
+    var calories: [String: Double] = [:]
+    for logDate in Set(weekSummaries.keys).union(logItemsByDate.keys) {
+      calories[logDate] = totals(on: logDate)?.values.calories
     }
-    return merged
+    return calories
+  }
+
+  private func totals(on logDate: String) -> NutrientTotals? {
+    DayTotals.totals(on: logDate, logItems: logItemsByDate, summaries: weekSummaries)
   }
 
   // MARK: - 1日の合計
 
+  /// 1日の合計のカード。横にめくると前後の日へ移る。
+  ///
+  /// めくるのは画面全体ではなく、このカードだけ。画面全体をめくれるようにすると、
+  /// 記録の行を左へ払って消す操作でページがめくれ、削除が出ない。
   private var summarySection: some View {
     Section {
-      DailyTotalsView(
-        totals: NutritionValues(
-          calories: dailyTotals.calories, netCarbs: dailyTotals.netCarbs,
-          dietaryFiber: dailyTotals.fiber, fat: dailyTotals.fat, protein: dailyTotals.protein),
-        goals: NutritionGoalsTargets(
-          calories: nutritionGoalsManager.targetCalories,
-          protein: nutritionGoalsManager.targetProtein,
-          fat: nutritionGoalsManager.targetFat,
-          netCarbs: nutritionGoalsManager.targetNetCarbs,
-          fiber: nutritionGoalsManager.targetFiber),
-        showsAllNutrients: $showsAllNutrients,
-        addedTotals: NutrientTotals(items: dayLogItems.map(\.nutritionValues)),
-        referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile()
-      )
+      DayPager(selectedDate: date, onSelect: onSelectDate) { day in
+        totalsCard(on: day)
+          // 影がめくる帯の縁で切れないよう、帯の中で余白を取る。外側はその分を詰めて、
+          // ほかの行との間隔を変えない
+          .padding(.horizontal, Self.cardShadowMargin)
+          .padding(.vertical, Self.cardShadowMargin)
+      }
+      .padding(.horizontal, -Self.cardShadowMargin)
+      .padding(.vertical, -Self.cardShadowMargin)
       // カードの地と角丸は DailyTotalsView が持つ。リストの行の地を敷くと二重になる
       .listRowInsets(EdgeInsets())
       .listRowBackground(Color.clear)
     }
+  }
+
+  private static let cardShadowMargin: CGFloat = 16
+
+  /// `day` の合計のカード。まだ読んでいない日は数字を伏せる。
+  /// 0 を出すと何も食べていない日に見え、ほかの日の数字を出すと取り違える。
+  private func totalsCard(on day: Date) -> some View {
+    let totals = totals(on: LogItemDTO.formatLogDate(day))
+    let shown = totals ?? .empty
+    return DailyTotalsView(
+      totals: shown.values,
+      goals: NutritionGoalsTargets(
+        calories: nutritionGoalsManager.targetCalories,
+        protein: nutritionGoalsManager.targetProtein,
+        fat: nutritionGoalsManager.targetFat,
+        netCarbs: nutritionGoalsManager.targetNetCarbs,
+        fiber: nutritionGoalsManager.targetFiber),
+      showsAllNutrients: $showsAllNutrients,
+      addedTotals: shown,
+      referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile()
+    )
+    .redacted(reason: totals == nil ? .placeholder : [])
   }
 
   // MARK: - 体組成
@@ -351,9 +387,12 @@ struct DayContentView: View {
           if updated.logDate == logDateString {
             dayLogItems[index] = updated
           } else {
-            // 別の日へ移した記録はこの日から外す。移った先の日のリングは手元に記録が無いので読み直す
-            dayLogItems.remove(at: index)
-            Task { await loadWeekCalories() }
+            // 移った先の日の記録や週の集計が古いまま残ると、めくった先に移す前の数字が出る
+            logItemsByDate = LogItemsByDate.moving(updated, in: logItemsByDate)
+            Task {
+              await loadWeekSummaries()
+              await loadNeighborDays()
+            }
           }
         })
         .cardRow()
@@ -448,8 +487,6 @@ struct DayContentView: View {
     calories: Double, protein: Double, fat: Double, netCarbs: Double, fiber: Double, carbs: Double
   )
 
-  private var dailyTotals: Totals { totals(for: dayLogItems) }
-
   private func totals(for items: [LogItemDTO]) -> Totals {
     items.reduce((0, 0, 0, 0, 0, 0)) { result, item in
       (
@@ -462,17 +499,15 @@ struct DayContentView: View {
   // MARK: - API操作
 
   private func loadLogItems() async {
-    isLoading = true
-    defer { isLoading = false }
+    let logDate = logDateString
     do {
-      dayLogItems = try await APIClient.shared.fetchLogItems(logDate: logDateString)
-      loadedLogDate = logDateString
+      logItemsByDate[logDate] = try await APIClient.shared.fetchLogItems(logDate: logDate)
       loadFailed = false
     } catch {
       // 続けて日を移ると前の読み込みが取り消される。これは失敗ではない
       guard !Task.isCancelled else { return }
       // 握りつぶすと、その日が「何も食べていない日」に見えて二重記録を招く。
-      if dayLogItems.isEmpty {
+      if (logItemsByDate[logDate] ?? []).isEmpty {
         loadFailed = true
       } else {
         failure = .refreshing(error)
@@ -480,23 +515,50 @@ struct DayContentView: View {
     }
   }
 
-  /// 週の帯のリングは補助の表示なので、読めなくても画面を差し替えたり
-  /// アラートを出したりはしない。リングが空のまま、記録の表示はそのまま使える。
-  private func loadWeekCalories() async {
+  /// 前後の日の記録を先に読んでおく。合計のカードをめくった先で、記録を読み終えるのを
+  /// 待たずに記録の行まで出せる。
+  ///
+  /// 読めなくても伝えない。めくった先でその日を読み直し、失敗はそこで伝える。
+  private func loadNeighborDays() async {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    for offset in [-1, 1] {
+      guard
+        let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: date)),
+        day <= today
+      else { continue }
+      let logDate = LogItemDTO.formatLogDate(day)
+      guard logItemsByDate[logDate] == nil else { continue }
+      if let items = try? await APIClient.shared.fetchLogItems(logDate: logDate) {
+        logItemsByDate[logDate] = items
+      }
+    }
+  }
+
+  /// 週の帯のリングとめくる先のカードは、記録を読むまでのつなぎなので、読めなくても
+  /// 画面を差し替えたりアラートを出したりはしない。リングは空、カードは数字を伏せたまま、
+  /// 記録の表示はそのまま使える。
+  private func loadWeekSummaries() async {
     let calendar = Calendar.current
     guard let first = weekDays.first, let last = weekDays.last,
       let from = calendar.date(byAdding: .weekOfYear, value: -1, to: first),
       let to = calendar.date(byAdding: .weekOfYear, value: 1, to: last)
     else { return }
+    var days: [String] = []
+    var day = from
+    while day <= to {
+      days.append(LogItemDTO.formatLogDate(day))
+      guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+      day = next
+    }
     do {
       let summary = try await APIClient.shared.fetchDailySummary(
         from: LogItemDTO.formatLogDate(from), to: LogItemDTO.formatLogDate(to))
-      weekCalories = Dictionary(
-        summary.map { ($0.logDate, $0.calories) }, uniquingKeysWith: +)
+      weekSummaries = DayTotals.summaries(summary, days: days)
     } catch {
       // 続けてめくると読み込みが取り消される。その失敗で今のリングを消さない
       guard !Task.isCancelled else { return }
-      weekCalories = [:]
+      weekSummaries = [:]
     }
   }
 
@@ -541,7 +603,8 @@ struct DayContentView: View {
     for item in items {
       do {
         try await APIClient.shared.deleteLogItem(id: item.id)
-        dayLogItems.removeAll { $0.id == item.id }
+        // 消している間に日を移っても、消した記録の日から除く
+        logItemsByDate[item.logDate]?.removeAll { $0.id == item.id }
         deletedCount += 1
       } catch {
         // 消えたように見えて消えていない状態を残さない。
