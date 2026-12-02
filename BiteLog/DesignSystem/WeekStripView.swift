@@ -13,57 +13,24 @@ struct WeekStripView: View {
   let targetCalories: Double
   let onSelect: (Date) -> Void
 
-  /// 画面に出ているページ。指に合わせて途中でも変わるので、選んでいる日とは分けて持つ。
-  @State private var visiblePage: Int?
-
   private var calendar: Calendar { .current }
   private var today: Date { calendar.startOfDay(for: Date()) }
   private var selectedPage: Int { Self.page(containing: selectedDate, calendar: calendar) }
   private var currentPage: Int { Self.page(containing: today, calendar: calendar) }
 
   var body: some View {
-    let pages = Self.pages(selected: selectedDate, today: today, calendar: calendar)
-
-    ScrollViewReader { proxy in
-      ScrollView(.horizontal) {
-        LazyHStack(spacing: 0) {
-          ForEach(pages, id: \.self) { page in
-            WeekRowView(
-              days: Self.days(onPage: page, calendar: calendar),
-              selectedDate: selectedDate,
-              caloriesByDate: caloriesByDate,
-              targetCalories: targetCalories,
-              onSelect: onSelect
-            )
-            .containerRelativeFrame(.horizontal)
-            // 読み上げは今の週の7日だけをたどる。週の移動は下の操作で行う
-            .accessibilityHidden(page != selectedPage)
-            .id(page)
-          }
-        }
-        .scrollTargetLayout()
-      }
-      .scrollIndicators(.hidden)
-      .scrollTargetBehavior(.paging)
-      // scrollPosition(id:) は使わない。指で動かしている間に値が変わると、それが
-      // スクロールの指示として返ってきて、指を離したときに位置が飛び、1回で2週進む
-      .onScrollGeometryChange(for: Int.self) { geometry in
-        Int((geometry.contentOffset.x / max(geometry.containerSize.width, 1)).rounded())
-      } action: { _, offset in
-        visiblePage = pages.lowerBound + offset
-      }
-      // 指が離れて止まるまで日を変えない。途中で変えると下の記録が読み直されて動きが乱れる。
-      // 動いていたものが止まったときだけ見る。作られた直後の位置を指で選んだ週と取り違えない
-      .onScrollPhaseChange { oldPhase, newPhase in
-        if oldPhase != .idle && newPhase == .idle { selectVisiblePage() }
-      }
-      // 暦や今日へ戻る操作で別の週を選んだら、そのページを出す
-      .onChange(of: selectedPage) { _, page in
-        proxy.scrollTo(page)
-      }
-      .onAppear {
-        proxy.scrollTo(selectedPage)
-      }
+    HorizontalPager(
+      pages: Self.pages(selected: selectedDate, today: today, calendar: calendar),
+      selectedPage: selectedPage,
+      onSelect: moveToPage
+    ) { page in
+      WeekRowView(
+        days: Self.days(onPage: page, calendar: calendar),
+        selectedDate: selectedDate,
+        caloriesByDate: caloriesByDate,
+        targetCalories: targetCalories,
+        onSelect: onSelect
+      )
     }
     .accessibilityElement(children: .contain)
     .accessibilityAction(named: Text(NSLocalizedString("Previous week", comment: "Week strip"))) {
@@ -72,11 +39,6 @@ struct WeekStripView: View {
     .accessibilityAction(named: Text(NSLocalizedString("Next week", comment: "Week strip"))) {
       moveToPage(selectedPage + 1)
     }
-  }
-
-  private func selectVisiblePage() {
-    guard let visiblePage, visiblePage != selectedPage else { return }
-    moveToPage(visiblePage)
   }
 
   private func moveToPage(_ page: Int) {
