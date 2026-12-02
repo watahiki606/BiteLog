@@ -8,6 +8,7 @@ struct EditItemView: View {
 
   @State private var numberOfServings: String
   @State private var mealType: MealType
+  @State private var day: Date
   @State private var foodMaster: FoodMasterDTO?
   @State private var showingFoodSearch = false
   @State private var searchResults: [FoodMasterDTO] = []
@@ -44,6 +45,7 @@ struct EditItemView: View {
     _item = State(initialValue: item)
     _numberOfServings = State(initialValue: NutritionFormatter.formatNutrition(item.numberOfServings))
     _mealType = State(initialValue: item.mealType)
+    _day = State(initialValue: LogItemDTO.day(fromLogDate: item.logDate) ?? item.timestamp)
     _foodMaster = State(initialValue: item.foodMaster)
     self.onSaved = onSaved
   }
@@ -59,9 +61,15 @@ struct EditItemView: View {
         }
 
         Section {
+          DatePicker(
+            NSLocalizedString("Date", comment: "Date of the logged meal"), selection: $day,
+            displayedComponents: .date)
+        }
+
+        Section {
           foodRow
 
-          // 直せるのは食事と食べた量だけ。量の欄にだけ枠を付け、食品は表示だけと分かるようにする
+          // 直せるのは食事、日付、食べた量。量の欄にだけ枠を付け、食品は表示だけと分かるようにする
           LabeledContent(NSLocalizedString("Servings", comment: "Servings label")) {
             NumberInputField(
               title: NSLocalizedString("Servings", comment: "Servings label"), text: $numberOfServings,
@@ -164,7 +172,8 @@ struct EditItemView: View {
   }
 
   private func saveLogItem() {
-    let dto = LogItemUpdateDTO(changesFrom: item, numberOfServings: servingsValue, mealType: mealType)
+    let dto = LogItemUpdateDTO(
+      changesFrom: item, numberOfServings: servingsValue, mealType: mealType, day: day)
     Task {
       isSaving = true
       defer { isSaving = false }

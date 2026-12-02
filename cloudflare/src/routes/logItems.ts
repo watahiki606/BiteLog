@@ -195,17 +195,24 @@ const logItems = new Hono<{ Bindings: Bindings; Variables: Variables }>()
       numberOfServings?: number;
       mealType?: string;
       timestamp?: string;
+      logDate?: string;
     }>();
+
+    // 一覧も統計も log_date の文字列の一致と大小で日を集める。形が違うとどの日にも出ない記録になる
+    if (body.logDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(body.logDate)) {
+      return c.json({ error: 'logDate must be YYYY-MM-DD' }, 400);
+    }
 
     const result = await c.env.DB.prepare(
       `UPDATE log_items SET
         number_of_servings = COALESCE(?, number_of_servings),
         meal_type = COALESCE(?, meal_type),
-        timestamp = COALESCE(?, timestamp)
+        timestamp = COALESCE(?, timestamp),
+        log_date = COALESCE(?, log_date)
        WHERE id = ? AND user_id = ?`
     ).bind(
       body.numberOfServings ?? null, body.mealType ?? null,
-      body.timestamp ?? null, c.req.param('id'), userId
+      body.timestamp ?? null, body.logDate ?? null, c.req.param('id'), userId
     ).run();
 
     if (result.meta.changes === 0) return c.json({ error: 'Not found' }, 404);
