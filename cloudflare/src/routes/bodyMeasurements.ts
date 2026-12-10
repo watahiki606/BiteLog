@@ -44,6 +44,7 @@ const FIELD_DEFS: { csv: string; col: string; kind: 'text' | 'real' | 'int' }[] 
   { csv: 'boneMassKg',           col: 'bone_mass_kg',          kind: 'real' },
   { csv: 'bodyWaterPercent',     col: 'body_water_percent',    kind: 'real' },
   { csv: 'pageUrl',              col: 'page_url',              kind: 'text' },
+  { csv: 'leanBodyMassKg',       col: 'lean_body_mass_kg',     kind: 'real' },
 ];
 
 const COLUMNS = FIELD_DEFS.map((f) => f.col);
