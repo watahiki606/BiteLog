@@ -3,6 +3,8 @@ import { SELF, env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { issueSessionJwt } from '../middleware/auth';
 import { applySchema } from '../test/schema';
+import { countingDatabase } from '../test/countingDb';
+import app from '../index';
 
 const TEST_SECRET = 'dev-and-test-secret';
 
@@ -164,5 +166,50 @@ describe('GET /api/statistics/daily', () => {
     ]);
     const items = await getDaily('user-a', '2025-01-01', '2025-01-31');
     expect(items.map((i) => i.date)).toEqual(['2025-01-01']);
+  });
+});
+
+describe('GET /api/statistics/first-day', () => {
+  async function getFirstDay(userId: string, db = env.DB): Promise<string | null> {
+    const res = await app.request(
+      '/api/statistics/first-day',
+      { headers: { Authorization: `Bearer ${await jwtFor(userId)}` } },
+      { ...env, DB: db },
+    );
+    expect(res.status).toBe(200);
+    const { firstDay } = await res.json<{ firstDay: string | null }>();
+    return firstDay;
+  }
+
+  it('記録も体組成も無ければ null', async () => {
+    expect(await getFirstDay('user-a')).toBeNull();
+  });
+
+  it('記録と体組成のうち、いちばん古い暦日を返す。ほかの人のものは見ない', async () => {
+    await env.DB.batch([
+      insertFoodMaster('fm1'),
+      insertLog('l1', 'user-a', '2025-03-01', 'fm1', 1),
+      insertLog('l2', 'user-a', '2025-02-01', 'fm1', 1),
+      insertLog('l3', 'user-b', '2024-01-01', 'fm1', 1),
+      insertBody('b1', 'user-a', '2025-01-20T23:00:00.000Z', 50, undefined, '2025-01-21'),
+    ]);
+    expect(await getFirstDay('user-a')).toBe('2025-01-21');
+
+    await insertBody('b2', 'user-a', '2025-01-10T09:00:00.000Z', 50).run();
+    expect(await getFirstDay('user-a')).toBe('2025-01-10');
+  });
+
+  it('何年分あっても、全部は読まない', async () => {
+    const statements = [insertFoodMaster('fm1')];
+    for (let i = 0; i < 300; i++) {
+      const day = new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10);
+      statements.push(insertLog(`l${i}`, 'user-a', day, 'fm1', 1));
+      statements.push(insertBody(`b${i}`, 'user-a', `${day}T09:00:00.000Z`, 50));
+    }
+    await env.DB.batch(statements);
+    const { db, usage } = countingDatabase(env.DB);
+
+    expect(await getFirstDay('user-a', db)).toBe('2024-01-01');
+    expect(usage.rowsRead).toBeLessThan(10);
   });
 });

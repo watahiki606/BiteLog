@@ -84,6 +84,18 @@ const statistics = new Hono<{ Bindings: Bindings; Variables: Variables }>()
       .map(([date, v]) => ({ date, ...v }));
 
     return c.json({ items });
+  })
+  // GET /first-day : 記録と体組成のうち、いちばん古い暦日。全期間を見る画面は、ここから区切って /daily を呼ぶ
+  .get('/first-day', async (c) => {
+    const userId = c.get('userId');
+    const row = await c.env.DB.prepare(
+      `SELECT MIN(day) AS firstDay FROM (
+         SELECT MIN(log_date) AS day FROM log_items WHERE user_id = ?
+         UNION ALL
+         SELECT MIN(COALESCE(source_date, substr(measured_at, 1, 10))) FROM body_measurements WHERE user_id = ?
+       )`
+    ).bind(userId, userId).first<{ firstDay: string | null }>();
+    return c.json({ firstDay: row?.firstDay ?? null });
   });
 
 export default statistics;
