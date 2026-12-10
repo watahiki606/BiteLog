@@ -493,3 +493,13 @@
 "You can step off now" = "You can step off now";
 "Measurement complete. Your result will appear shortly" = "Measurement complete. Your result will appear shortly.";
 "Could not measure" = "Could not measure";
+
+// Importing from Health
+"Health" = "Health";
+"On" = "On";
+"Off" = "Off";
+"Health.Description" = "Reads the weight, body fat and lean body mass that InBody recorded in Health and saves them to BiteLog. BiteLog never writes to Health.";
+"Import from Health" = "Import from Health";
+"Importing..." = "Importing...";
+"Imported %d measurements" = "Imported %d measurements";
+"Health.NothingFound" = "No body measurements were found to import. Check in the Health settings that BiteLog is allowed to read. Only values recorded by InBody are imported.";

@@ -49,6 +49,19 @@ struct BodyCompositionModelTests {
     }
   }
 
+  /// 取り込みの役。呼ばれた回数を数え、取り込んだつもりの測定を足せる
+  private final class FakeHealthSync: HealthBodySyncing {
+    var syncs = 0
+    var onSync: () -> Void
+
+    init(onSync: @escaping () -> Void = {}) { self.onSync = onSync }
+
+    func syncIfEnabled() async {
+      syncs += 1
+      onSync()
+    }
+  }
+
   private final class FakeStore: BodyMeasurementStore {
     var stored: [BodyMeasurementDTO]
     var created: [BodyMeasurementCreateDTO] = []
@@ -127,7 +140,8 @@ struct BodyCompositionModelTests {
     scale: FakeScale, store: FakeStore, paired: Bool
   ) -> BodyCompositionModel {
     BodyCompositionModel(
-      connection: scale, api: store, defaults: defaults(paired: paired), timeZone: jst)
+      connection: scale, api: store, healthSync: FakeHealthSync(),
+      defaults: defaults(paired: paired), timeZone: jst)
   }
 
   /// 記録の画面が出たときの流れ。読み込むだけで、探しはしない
@@ -341,7 +355,8 @@ struct BodyCompositionModelTests {
     let scale = FakeScale()
     let defaults = Self.defaults(paired: true)
     let model = BodyCompositionModel(
-      connection: scale, api: FakeStore(), defaults: defaults, timeZone: Self.jst)
+      connection: scale, api: FakeStore(), healthSync: FakeHealthSync(), defaults: defaults,
+      timeZone: Self.jst)
     await Self.appear(model)
     model.measureByHand()
 
@@ -508,6 +523,53 @@ struct BodyCompositionModelTests {
 
     // 07:30 に乗ったので、前日の 07:20 と比べる
     #expect(model.reference(for: model.newResult!) == morning)
+  }
+
+  // MARK: - ヘルスケアからの取り込み
+
+  @Test func 取り込みが済んでから取り直すので_取り込んだ測定が同じ読み込みでカードに出る() async {
+    let store = FakeStore()
+    let health = FakeHealthSync {
+      store.stored.append(
+        BodyMeasurementDTO(
+          id: "inbody", sourceDate: "2026-01-02", measuredAt: "2026-01-01T22:00:00.000Z",
+          weightKg: 60.4, bodyFatPercent: 21.5, muscleMassKg: nil, muscleScore: nil,
+          visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
+          bodyWaterPercent: nil, leanBodyMassKg: 47.4))
+    }
+    let model = BodyCompositionModel(
+      connection: FakeScale(), api: store, healthSync: health,
+      defaults: Self.defaults(paired: false), timeZone: Self.jst)
+
+    await Self.appear(model)
+
+    #expect(health.syncs == 1)
+    #expect(model.isVisible)
+    #expect(model.summary?.measurements.first?.leanBodyMassKg == 47.4)
+    // 体組成計を登録していない人に、測る導線は出ない
+    #expect(!model.canMeasure)
+  }
+
+  @Test func 取り込みを入れていない人の記録の画面はヘルスケアに触らず変わらない() async {
+    var madeReader = false
+    let defaults = Self.defaults(paired: true)
+    let sync = HealthBodySync(
+      makeReader: {
+        madeReader = true
+        fatalError("取り込みを入れていないのにヘルスケアを読もうとした")
+      },
+      store: FakeStore(), defaults: defaults)
+    let store = FakeStore(stored: [Self.measurement(day: "2026-01-02", weight: 61.0)])
+    let model = BodyCompositionModel(
+      connection: FakeScale(), api: store, healthSync: sync, defaults: defaults,
+      timeZone: Self.jst)
+
+    await Self.appear(model)
+
+    #expect(!madeReader)
+    #expect(model.isVisible)
+    #expect(model.canMeasure)
+    #expect(model.summary?.measurements.map(\.weightKg) == [61.0])
   }
 
   // MARK: - 測定のシート

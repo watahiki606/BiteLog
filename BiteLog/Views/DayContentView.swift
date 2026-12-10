@@ -8,6 +8,7 @@ struct DayContentView: View {
   var onSelectDate: (Date) -> Void = { _ in }
 
   @EnvironmentObject private var nutritionGoalsManager: NutritionGoalsManager
+  @Environment(\.scenePhase) private var scenePhase
   @StateObject private var bodyComposition = BodyCompositionModel()
 
   /// 日ごとの記録。表示中の日と、先に読んでおいた前後の日を持つ。キーが無い日はまだ読んでいない
@@ -115,6 +116,11 @@ struct DayContentView: View {
     // 記録の読み込みとは別に走らせる。体組成が取れなくても記録の表示は待たせない
     .task(id: taskID) {
       await bodyComposition.load(date: date)
+    }
+    // ヘルスケアに新しく書かれた体組成は、アプリに戻ったときに取り込む
+    .onChange(of: scenePhase) { _, phase in
+      guard phase == .active else { return }
+      Task { await bodyComposition.load(date: date) }
     }
     .onDisappear {
       // 画面を離れたら探すのをやめる。つないだまま残すと Bluetooth を掴み続ける

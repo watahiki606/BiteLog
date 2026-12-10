@@ -519,3 +519,13 @@
 "You can step off now" = "降りてかまいません";
 "Measurement complete. Your result will appear shortly" = "測り終わりました。このあと結果が出ます";
 "Could not measure" = "測れませんでした";
+
+// ヘルスケアからの取り込み
+"Health" = "ヘルスケア";
+"On" = "オン";
+"Off" = "オフ";
+"Health.Description" = "InBody が記録した体重、体脂肪率、除脂肪量をヘルスケアから読み込み、BiteLog に保存します。ヘルスケアには何も書き込みません。";
+"Import from Health" = "ヘルスケアから取り込む";
+"Importing..." = "取り込んでいます";
+"Imported %d measurements" = "%d件を取り込みました";
+"Health.NothingFound" = "取り込める体組成がありませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。取り込むのは InBody が記録した値だけです。";

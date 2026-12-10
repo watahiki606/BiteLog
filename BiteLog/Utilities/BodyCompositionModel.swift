@@ -55,6 +55,7 @@ final class BodyCompositionModel: ObservableObject {
 
   private let connection: ScaleSession
   private let api: BodyMeasurementStore
+  private let healthSync: HealthBodySyncing
   private let defaults: UserDefaults
   private let timeZone: TimeZone
   private let calendar: Calendar
@@ -82,11 +83,13 @@ final class BodyCompositionModel: ObservableObject {
   init(
     connection: ScaleSession = TanitaScaleConnection(),
     api: BodyMeasurementStore = APIClient.shared,
+    healthSync: HealthBodySyncing = HealthBodySync.shared,
     defaults: UserDefaults = .standard,
     timeZone: TimeZone = .current
   ) {
     self.connection = connection
     self.api = api
+    self.healthSync = healthSync
     self.defaults = defaults
     self.timeZone = timeZone
     var calendar = Calendar.current
@@ -133,6 +136,8 @@ final class BodyCompositionModel: ObservableObject {
     self.day = day
     isPaired = TanitaScaleConnection.isPaired(defaults: defaults)
     isToday = day == BodyMeasurementDTO.formatDay(now, timeZone: timeZone)
+    // 取り込んだぶんを、続く取り直しで拾えるように先に済ませる
+    await healthSync.syncIfEnabled()
     await reload(day: day)
   }
 

@@ -21,6 +21,7 @@ struct ProfileView: View {
   /// 入力画面から戻るたびに読み直す
   @State private var personal = PersonalProfile.load()
   @State private var isScaleRegistered = TanitaScaleConnection.isPaired()
+  @AppStorage(HealthBodySync.enabledKey) private var isHealthImportOn = false
 
   var body: some View {
     NavigationStack {
@@ -50,6 +51,16 @@ struct ProfileView: View {
               detail: isScaleRegistered
                 ? NSLocalizedString("Registered", comment: "Scale registered status")
                 : NSLocalizedString("Not Registered", comment: "Scale not registered status"))
+          }
+          if HealthBodySync.isAvailable {
+            NavigationLink(destination: HealthImportView()) {
+              SettingsRowLabel(
+                NSLocalizedString("Health", comment: "Profile health import link"),
+                systemImage: "heart.fill", color: .pink,
+                detail: isHealthImportOn
+                  ? NSLocalizedString("On", comment: "Health import on status")
+                  : NSLocalizedString("Off", comment: "Health import off status"))
+            }
           }
         } header: {
           CardSectionHeader(NSLocalizedString("Devices", comment: "Profile section"))
