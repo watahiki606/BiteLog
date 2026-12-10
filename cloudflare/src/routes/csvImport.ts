@@ -183,7 +183,7 @@ csvImport.post('/import', async (c) => {
     created += results.filter(r => r.meta.changes > 0).length;
   }
 
-  // 4. user_food_stats を一括UPSERT（全バッチ完了後に1回）
+  // 4. user_food_stats を一括UPSERT。記録をすべて入れたあとに数える
   for (const chunk of batchChunks([...affectedFoodMasterIds])) {
     await c.env.DB.batch(chunk.map(fmId =>
       c.env.DB.prepare(

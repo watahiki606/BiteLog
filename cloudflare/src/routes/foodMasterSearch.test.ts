@@ -1,6 +1,6 @@
 /// <reference types="@cloudflare/vitest-pool-workers" />
-// 食品の一覧と検索が、食品マスタを全部読んでいたころと同じ食品を同じ順で返すことを確かめる。
-// REFERENCE は全部読んで絞る素直な SQL で、返すべき結果の定義として持つ
+// 食品の一覧と検索が、食品マスタを全部読んで絞ったときと同じ食品を同じ順で返すことを確かめる。
+// expected は全部読んで絞る素直な SQL で、返すべき結果の定義として持つ
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { issueSessionJwt } from '../middleware/auth';

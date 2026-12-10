@@ -35,7 +35,6 @@ class CountingStatement {
   }
 }
 
-/** db を包み、呼び出しを usage に数える。batch は何文あっても1回と数える */
 export function countingDatabase(db: D1Database): { db: D1Database; usage: D1Usage } {
   const usage: D1Usage = { queries: 0, rowsRead: 0 };
   const add = (meta: Meta) => { usage.rowsRead += meta.rows_read ?? 0; };
