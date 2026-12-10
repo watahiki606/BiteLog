@@ -4,11 +4,9 @@ extension Notification.Name {
   static let allDataDeleted = Notification.Name("allDataDeleted")
 }
 
-/// プロフィールのタブ。自分について・目標・体組成計・データ・アカウントをまとめる。
+/// プロフィールのタブ。自分について・目標・連携・データ・アカウントをまとめる。
 ///
-/// 以前は記録の画面の歯車から開く設定のシートだった。生年月日や身長は体組成計の
-/// 設定の奥にあり、体組成計を持っていない人は見つけられなかった。
-/// 自分についての情報を先頭に置き、機器やデータの管理はその後ろに並べる。
+/// 自分についての情報を先頭に置き、連携やデータの管理はその後ろに並べる。
 struct ProfileView: View {
   @EnvironmentObject private var languageManager: LanguageManager
   @EnvironmentObject private var nutritionGoalsManager: NutritionGoalsManager
@@ -20,7 +18,6 @@ struct ProfileView: View {
   @State private var deleteErrorMessage = ""
   /// 入力画面から戻るたびに読み直す
   @State private var personal = PersonalProfile.load()
-  @State private var isScaleRegistered = TanitaScaleConnection.isPaired()
   @AppStorage(HealthBodySync.enabledKey) private var isHealthImportOn = false
 
   var body: some View {
@@ -43,16 +40,8 @@ struct ProfileView: View {
           CardSectionHeader(NSLocalizedString("Goals", comment: "Profile section"))
         }
 
-        Section {
-          NavigationLink(destination: ScaleImportView()) {
-            SettingsRowLabel(
-              NSLocalizedString("Body Composition Scale", comment: "Profile scale link"),
-              systemImage: "scalemass.fill", color: .purple,
-              detail: isScaleRegistered
-                ? NSLocalizedString("Registered", comment: "Scale registered status")
-                : NSLocalizedString("Not Registered", comment: "Scale not registered status"))
-          }
-          if HealthBodySync.isAvailable {
+        if HealthBodySync.isAvailable {
+          Section {
             NavigationLink(destination: HealthImportView()) {
               SettingsRowLabel(
                 NSLocalizedString("Health", comment: "Profile health import link"),
@@ -61,9 +50,9 @@ struct ProfileView: View {
                   ? NSLocalizedString("On", comment: "Health import on status")
                   : NSLocalizedString("Off", comment: "Health import off status"))
             }
+          } header: {
+            CardSectionHeader(NSLocalizedString("Connections", comment: "Profile section"))
           }
-        } header: {
-          CardSectionHeader(NSLocalizedString("Devices", comment: "Profile section"))
         }
 
         Section {
@@ -126,10 +115,7 @@ struct ProfileView: View {
         }
       }
       .navigationTitle(NSLocalizedString("Profile", comment: "Tab name"))
-      .onAppear {
-        personal = PersonalProfile.load()
-        isScaleRegistered = TanitaScaleConnection.isPaired()
-      }
+      .onAppear { personal = PersonalProfile.load() }
       // 目標の編集は画面を離れたときに保存するので、失敗を伝える頃には
       // その画面が無い。まだ出ている設定画面から出す。
       .operationFailureAlert($nutritionGoalsManager.saveFailure)
@@ -295,7 +281,7 @@ private struct ProfileHeroCard: View {
         Text(
           personal?.summary()
             ?? NSLocalizedString(
-              "Enter your date of birth and height", comment: "Profile hero empty")
+              "Enter your date of birth and sex", comment: "Profile hero empty")
         )
         .font(.subheadline)
         .monospacedDigit()

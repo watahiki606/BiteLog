@@ -4,6 +4,8 @@ import HealthKit
 /// 記録の画面が、取り込みを頼む窓口。
 @MainActor
 protocol HealthBodySyncing {
+  /// 取り込みを入れているか
+  var isEnabled: Bool { get }
   /// 取り込みを入れている人だけ、ヘルスケアの新しい体組成を取り込む。入れていなければ何もしない
   func syncIfEnabled() async
 }

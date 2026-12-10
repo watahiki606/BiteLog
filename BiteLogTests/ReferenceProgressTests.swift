@@ -93,7 +93,7 @@ struct ReferenceProgressTests {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
     let profile = PersonalProfile(
-      birthDate: DateComponents(year: 1986, month: 4, day: 1), heightCm: 160, sex: .female, bodyType: .standard)
+      birthDate: DateComponents(year: 1986, month: 4, day: 1), sex: .female)
     let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23)))
 
     let goals = intakes.goals(for: profile, today: today, calendar: calendar)

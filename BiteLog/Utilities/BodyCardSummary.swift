@@ -32,7 +32,7 @@ enum BodyCardSummary {
   /// 前回いつ測ったかを遡る範囲。
   ///
   /// 見ている日と前日だけでは「前回は何日前か」を出せない。1か月あいだが空いた人には
-  /// 前回の値を出さずに、測る導線だけを出す。
+  /// 前回の値を出さない。
   static let lookbackDays = 30
 
   static func make(

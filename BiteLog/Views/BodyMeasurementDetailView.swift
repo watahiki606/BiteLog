@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 測定1件の中身。測り終えたときに開くのもこの画面。
+/// 測定1件の中身。
 ///
-/// 乗り終えた人がまず知りたいのは体重と、前より増えたか減ったか。体重を大きく出し、
+/// 開いた人がまず知りたいのは体重と、前より増えたか減ったか。体重を大きく出し、
 /// 体脂肪率と筋肉量か除脂肪量をその下に添える。残りの項目は小さなカードに並べる。
 /// すべてを同じ大きさの表にすると、どこを見ればいいかが分からない。
 ///
@@ -10,8 +10,7 @@ import SwiftUI
 /// 1日の上下を変化として読んでしまう。1件を開いて見にきた人には出してよい。
 /// 何と比べたかは必ず書く。間が空いていても読み違えない。
 ///
-/// 取り込みをやり直したいときや、他人が乗ったぶんが混ざったときのために、
-/// ここから消せるようにしている。
+/// 他人が乗ったぶんが混ざったときのために、ここから消せるようにしている。
 ///
 /// 推移は統計の画面にある。栄養のグラフに体組成の折れ線を重ねる形なので、
 /// 食べ方が体にどう出ているかはそこで見る。
@@ -62,11 +61,6 @@ struct BodyMeasurementDetailView: View {
         }
       }
       Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
-    } message: {
-      Text(
-        NSLocalizedString(
-          "The scale keeps its own copy, so it may come back the next time you connect.",
-          comment: "Body measurement delete message"))
     }
   }
 }

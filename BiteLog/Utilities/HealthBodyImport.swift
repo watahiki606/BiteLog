@@ -21,18 +21,18 @@ struct HealthBodySample: Equatable {
 
 /// ヘルスケアの体組成を、BiteLog の体組成1件にまとめる。
 ///
-/// 取り込むのは InBody のアプリが書いた値だけ。TANITA の体重計から BiteLog が直接受け取る値や、
+/// 取り込むのは InBody のアプリが書いた値だけ。ほかの体重計のアプリが書いた値や、
 /// 手で入れた値、Apple Watch の値を拾うと、同じ測定が二重に入る。
 enum HealthBodyImport {
   /// InBody+ と InBody の Bundle ID
   static let inBodySources: Set<String> = ["com.inbodyfitplus.appname", "com.inbody.inbody2014"]
 
-  /// 体組成計から直接受け取った測定や CSV 取り込みと区別できるようにする
+  /// CSV 取り込みや手動入力と区別できるようにする
   static let inputMethod = "InBody からヘルスケア経由"
 
   /// 同じ分に書かれたサンプルを1件にまとめる。早い順に返す。
   ///
-  /// 体重計から直接受け取る経路と同じ規則で、秒は切り捨てる。
+  /// 秒は切り捨てる。HealthPlanet の CSV 取り込みと同じ規則で、同じ測定が別の行にならないようにする。
   /// 同じ分に同じ種類が複数あるときは、あとのものを取る。
   static func measurements(
     from samples: [HealthBodySample], acceptedSources: Set<String> = inBodySources,

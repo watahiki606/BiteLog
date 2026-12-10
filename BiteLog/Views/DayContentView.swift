@@ -54,11 +54,7 @@ struct DayContentView: View {
     // スクロールしなくても届くよう、追加の入口を画面の左下に固定する。
     // 食事の種類は時刻から仮に選び、追加画面の上部で切り替えてもらう
     .overlay(alignment: .bottomLeading) {
-      AddMealButton(
-        onAdd: { onAddTapped(date, MealType.suggested()) },
-        // 測る様子はシートが見せる。カードの行までスクロールする必要は無い
-        onMeasure: bodyComposition.canMeasure ? { bodyComposition.measureByHand() } : nil
-      )
+      AddMealButton(onAdd: { onAddTapped(date, MealType.suggested()) })
       .padding(.leading, 20)
       .padding(.bottom, 16)
     }
@@ -122,23 +118,7 @@ struct DayContentView: View {
       guard phase == .active else { return }
       Task { await bodyComposition.load(date: date) }
     }
-    .onDisappear {
-      // 画面を離れたら探すのをやめる。つないだまま残すと Bluetooth を掴み続ける
-      bodyComposition.stop()
-    }
-    // 測り始めたらシートを開き、今の段階から結果までを1枚の中で切り替える。
-    //
-    // 一覧から開くときのように画面を進めると、この画面の onDisappear が走って
-    // 続けて乗るための待ち受けが止まる。シートなら下の画面は残るので、待ち受けを
-    // 続けたまま結果を見せられる。閉じればカードに戻り、待ち受けもそこに出ている。
-    .sheet(
-      isPresented: Binding(
-        get: { bodyComposition.isMeasurementSheetPresented },
-        set: { if !$0 { bodyComposition.dismissMeasurementSheet() } }
-      )
-    ) {
-      measurementSheet
-    }
+    .operationFailureAlert($bodyComposition.deleteFailure)
     .onReceive(NotificationCenter.default.publisher(for: .allDataDeleted)) { _ in
       logItemsByDate = [:]
       weekSummaries = [:]
@@ -251,10 +231,10 @@ struct DayContentView: View {
 
   // MARK: - 体組成
 
-  /// 体組成を持っておらず、体組成計も登録していない人には何も出さない。
+  /// 体組成を持っておらず、ヘルスケアの取り込みも入れていない人には何も出さない。
   ///
-  /// 乗った回数だけ行を並べる。同じ日に何度も乗るので1つにまとめない。
-  /// 行になっていれば、開いて9項目を見るのも、1件だけ消すのも同じ形で扱える。
+  /// 測った回数だけ行を並べる。同じ日に何度も測るので1つにまとめない。
+  /// 行になっていれば、開いてすべての項目を見るのも、1件だけ消すのも同じ形で扱える。
   @ViewBuilder
   private var bodyCompositionSection: some View {
     if bodyComposition.isVisible {
@@ -288,83 +268,19 @@ struct DayContentView: View {
             .cardRow()
         }
 
-        if bodyComposition.showsAction {
-          BodyCompositionActionView(
-            hasMeasurementToday: !(bodyComposition.summary?.measurements.isEmpty ?? true),
-            activity: bodyComposition.activity,
-            canMeasure: bodyComposition.canMeasure,
-            failure: bodyComposition.manualFailure,
-            onMeasure: { bodyComposition.measureByHand() },
-            onStop: { bodyComposition.stop() }
-          )
-          .cardRow()
+        if bodyComposition.isEmpty {
+          Text(
+            NSLocalizedString(
+              "Measurements from InBody will appear here.", comment: "Body card empty"))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .cardRow()
         }
       } header: {
         Text(NSLocalizedString("Body Composition", comment: "Body composition section"))
           .sectionHeaderAlignedToCard()
       }
       .headerProminence(.increased)
-    }
-  }
-
-  /// 測定のシート。結果があれば結果、無ければ今の段階か失敗を出す。
-  ///
-  /// 結果を開いている間も続けて乗るのを待っているので、そのことを下に出す。
-  /// 次に乗れば、開いたまま新しい結果に切り替わる。
-  @ViewBuilder
-  private var measurementSheet: some View {
-    Group {
-      if let result = bodyComposition.newResult {
-        resultSheet(result)
-      } else if let stage = bodyComposition.stage {
-        ScaleStageView(
-          stage: stage,
-          failureMessage: bodyComposition.manualFailure,
-          // 段階の画面でやめたら、測るのをやめてシートも閉じる
-          onStop: { bodyComposition.stop() },
-          onRetry: { bodyComposition.measureByHand() },
-          onClose: { bodyComposition.dismissMeasurementSheet() }
-        )
-      }
-    }
-    .keepsScreenAwake(bodyComposition.isRunning)
-  }
-
-  private func resultSheet(_ result: BodyMeasurementDTO) -> some View {
-    NavigationStack {
-      BodyMeasurementDetailView(
-        measurement: result,
-        reference: bodyComposition.reference(for: result),
-        onDelete: { await bodyComposition.delete(result) }
-      )
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(NSLocalizedString("Done", comment: "Done button")) {
-            bodyComposition.dismissMeasurementSheet()
-          }
-        }
-      }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        if bodyComposition.isRunning {
-          BodyCompositionActionView(
-            hasMeasurementToday: true,
-            activity: bodyComposition.activity,
-            canMeasure: false,
-            failure: nil,
-            isWaitingForNext: true,
-            onMeasure: {},
-            // 結果は開いたまま、待ち受けだけ止める
-            onStop: { bodyComposition.stop() }
-          )
-          .padding(.horizontal, 20)
-          .padding(.vertical, 14)
-          .background {
-            Rectangle()
-              .fill(.bar)
-              .ignoresSafeArea(edges: .bottom)
-          }
-        }
-      }
     }
   }
 
@@ -633,19 +549,9 @@ struct DayContentView: View {
 
 /// 画面の左下に浮かべる、食事を追加する丸いボタン。
 ///
-/// タップは食事の追加だけにする。1日に何度も押すので、メニューを挟んで手数を増やさない。
-/// 体重を測れる日は、長押しですぐ測り始める。
-///
-/// 長押しは `onTapGesture` と重ねず、ボタンと同時に受ける。重ねると長押しは、
-/// タップが諦める約0.75秒後まで待たされ、秒数を縮めても速くならない。
+/// 1日に何度も押すので、メニューを挟んで手数を増やさない。
 private struct AddMealButton: View {
   let onAdd: () -> Void
-  /// 体重を測れる日だけ渡す。渡さない日は長押ししても何もしない
-  var onMeasure: (() -> Void)?
-
-  /// 長押しが成立したか。長押しして離したときにもボタンの動作が走るので、
-  /// それを1回だけ止めるために持つ
-  @State private var didLongPress = false
 
   @ScaledMetric(relativeTo: .title2) private var scaledSize: CGFloat = 60
 
@@ -653,13 +559,7 @@ private struct AddMealButton: View {
   private var size: CGFloat { min(scaledSize, 76) }
 
   var body: some View {
-    Button {
-      if didLongPress {
-        didLongPress = false
-        return
-      }
-      onAdd()
-    } label: {
+    Button(action: onAdd) {
       Image(systemName: "plus")
         .font(.title2.weight(.semibold))
         .foregroundStyle(.white)
@@ -669,27 +569,7 @@ private struct AddMealButton: View {
         .contentShape(Circle())
     }
     .buttonStyle(.plain)
-    .simultaneousGesture(
-      // 毎朝のことなので、標準の0.5秒では待たされる感じが残る
-      LongPressGesture(minimumDuration: 0.35)
-        // 押し始めに印を消す。長押しのあと指をボタンの外へずらして離すと
-        // ボタンの動作が来ないので、印が残ったままだと次のタップが無視される
-        .onChanged { _ in didLongPress = false }
-        .onEnded { _ in
-          // 測れない日も印は立てる。長押しして離しただけで食事の追加画面を開かない
-          didLongPress = true
-          onMeasure?()
-        }
-    )
     .accessibilityLabel(NSLocalizedString("Add Meal", comment: "Navigation title"))
-    // 長押しは読み上げでは届かないので、同じ操作を項目の動作として選べるようにする
-    .accessibilityActions {
-      if let onMeasure {
-        Button(
-          NSLocalizedString("Measure Weight", comment: "Add button accessibility action"),
-          action: onMeasure)
-      }
-    }
   }
 }
 

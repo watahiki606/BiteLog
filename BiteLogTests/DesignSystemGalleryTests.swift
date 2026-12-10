@@ -61,12 +61,6 @@ struct DesignSystemGalleryTests {
       try render(
         BodyDetailGalleryView(withReference: false), to: base, name: "body-detail-partial-\(name)",
         scheme: scheme, typeSize: typeSize)
-      // 測っている間の段階は、段階ごとに別の絵にする。ProgressView を使わないので描ける
-      for stage in MeasurementStage.allCases {
-        try render(
-          ScaleStageGalleryView(stage: stage), to: base, name: "stage-\(stage)-\(name)",
-          scheme: scheme, typeSize: typeSize)
-      }
     }
   }
 
@@ -277,14 +271,6 @@ private struct BodyGalleryView: View {
 
           BodyLastMeasuredRow(
             last: .init(weightKg: 61.0, bodyFatPercent: 18.2, daysAgo: 3))
-
-          BodyCompositionActionView(
-            hasMeasurementToday: false, activity: .idle, canMeasure: true, failure: nil,
-            onMeasure: {}, onStop: {})
-          BodyCompositionActionView(
-            hasMeasurementToday: true, activity: .idle, canMeasure: true,
-            failure: "体組成計が見つかりませんでした。電源が切れた状態で体組成計の通信ボタンを押してから、もう一度試してください",
-            onMeasure: {}, onStop: {})
         }
       }
     }
@@ -292,9 +278,6 @@ private struct BodyGalleryView: View {
   }
 
   /// 同じ日に3回乗った日。値は架空。
-  ///
-  /// 探している間の表示はここに並べられない。`ProgressView` は `ImageRenderer` で
-  /// 描けず、AX5 では書き出し自体が失敗する。実機で見るしかない。
   static var dayMeasurements: [BodyMeasurementDTO] {
     [
       measurement("2026-09-24", at: "22:02", weight: 60.9, bodyFat: 18.1, muscle: 47.4),
@@ -324,22 +307,6 @@ private struct BodyGalleryView: View {
         .foregroundStyle(.secondary)
       content()
     }
-  }
-}
-
-/// 測っている間の段階の画面。シートの中身を、シートと同じ背景と高さで描く。
-/// ScrollView は描けないので、スクロールを除いた中身を描く。
-private struct ScaleStageGalleryView: View {
-  let stage: MeasurementStage
-
-  var body: some View {
-    ScaleStageContent(
-      stage: stage,
-      failureMessage: "体組成計が見つかりませんでした。電源が切れた状態で体組成計の通信ボタンを押してから、もう一度試してください",
-      onStop: {}, onRetry: {}, onClose: {}
-    )
-    .frame(minHeight: 700)
-    .background(Color(UIColor.systemBackground))
   }
 }
 
