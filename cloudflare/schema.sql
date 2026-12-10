@@ -181,6 +181,10 @@ CREATE TABLE IF NOT EXISTS body_measurements (
 CREATE INDEX IF NOT EXISTS idx_body_measurements_user_date
   ON body_measurements(user_id, measured_at);
 
+-- 一覧は暦日で絞る。式は bodyMeasurements.ts の day と同じ形にする。違うとこのインデックスは使われない
+CREATE INDEX IF NOT EXISTS idx_body_measurements_user_day
+  ON body_measurements(user_id, COALESCE(source_date, substr(measured_at, 1, 10)));
+
 -- nutrition_goals: ユーザーごとの栄養目標（user_idで分離）
 CREATE TABLE IF NOT EXISTS nutrition_goals (
   user_id TEXT PRIMARY KEY,

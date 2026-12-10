@@ -85,6 +85,7 @@ const bodyMeasurements = new Hono<{ Bindings: Bindings; Variables: Variables }>(
     const to = c.req.query('to');
 
     // source_date が空の行は暦日が分からないので measured_at から補う。
+    // この式には idx_body_measurements_user_day を張ってある。形を変えるならインデックスも作り直す
     const day = `COALESCE(source_date, substr(measured_at, 1, 10))`;
     const where = ['user_id = ?'];
     const binds: (string | number)[] = [userId];
