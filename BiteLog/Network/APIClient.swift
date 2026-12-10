@@ -162,14 +162,25 @@ final class APIClient {
     return try await request(path: "/api/food-masters/batch", method: "POST", body: Body(items: items))
   }
 
+  /// 記録の CSV を取り込む。大きな CSV は分けて、1つずつ順に送る
   func importCSV(csvText: String) async throws -> CSVImportResult {
+    var total = CSVImportResult(created: 0, skipped: 0, foodMastersCreated: 0)
+    for part in RequestChunks.csvParts(csvText, rows: RequestChunks.logCSVRows) {
+      let result = try await importCSVPart(part)
+      total.created += result.created
+      total.skipped += result.skipped
+      total.foodMastersCreated += result.foodMastersCreated
+    }
+    return total
+  }
+
+  private func importCSVPart(_ csvText: String) async throws -> CSVImportResult {
     guard let url = URL(string: "/api/csv/import", relativeTo: baseURL) else {
       throw APIError.invalidURL
     }
     var req = URLRequest(url: url)
     req.httpMethod = "POST"
     req.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
-    req.timeoutInterval = 300
     if let token = await AuthManager.shared.sessionToken {
       req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
@@ -204,10 +215,14 @@ final class APIClient {
     return response.items
   }
 
+  /// 日付の古い順に返す
   func fetchDailySummary(from: String, to: String) async throws -> [DaySummaryDTO] {
-    let resp: DaySummaryListResponse = try await request(
-      path: "/api/log-items/summary?from=\(from)&to=\(to)")
-    return resp.items
+    let ranges = RequestChunks.dateRanges(from: from, to: to, days: RequestChunks.summaryDays)
+    return try await fetchEach(ranges) { range in
+      let resp: DaySummaryListResponse = try await self.request(
+        path: "/api/log-items/summary?from=\(range.from)&to=\(range.to)")
+      return resp.items
+    }
   }
 
   func createLogItem(_ dto: LogItemCreateDTO) async throws -> LogItemDTO {
@@ -256,11 +271,31 @@ final class APIClient {
   /// 日次に集計したものではなく1回ずつ受け取るのは、同じ日に何度も乗るため。
   /// 平均に潰すと、朝と夜で1kg以上違うことが見えなくなる。
   /// 期間は計測した地域の暦日で、サーバーが `source_date` で絞る。
+  /// 新しい順に返す
   func fetchBodyMeasurements(from: String, to: String) async throws -> [BodyMeasurementDTO] {
     struct Response: Decodable { let items: [BodyMeasurementDTO] }
-    let response: Response = try await request(
-      path: "/api/body-measurements?from=\(from)&to=\(to)&limit=5000")
-    return response.items
+    let ranges = RequestChunks.dateRanges(
+      from: from, to: to, days: RequestChunks.bodyMeasurementDays)
+    return try await fetchEach(ranges.reversed()) { range in
+      let response: Response = try await self.request(
+        path: "/api/body-measurements?from=\(range.from)&to=\(range.to)&limit=5000")
+      return response.items
+    }
+  }
+
+  /// 分けた期間を並行して取り、渡した期間の順につなぐ
+  private func fetchEach<Item>(
+    _ ranges: [(from: String, to: String)],
+    _ fetch: @escaping ((from: String, to: String)) async throws -> [Item]
+  ) async throws -> [Item] {
+    try await withThrowingTaskGroup(of: (Int, [Item]).self) { group in
+      for (index, range) in ranges.enumerated() {
+        group.addTask { (index, try await fetch(range)) }
+      }
+      var parts = [[Item]](repeating: [], count: ranges.count)
+      for try await (index, items) in group { parts[index] = items }
+      return parts.flatMap { $0 }
+    }
   }
 
   /// 測定1件を消す。取り込みをやり直したいときや、他人が乗ったぶんが混ざったとき。
