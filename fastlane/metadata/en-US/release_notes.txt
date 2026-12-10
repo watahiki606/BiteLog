@@ -1,4 +1,4 @@
-You can now change the date of a logged meal afterward.
+Food search and statistics now load with less work.
 
-- In the editor that opens when you tap an entry, you can pick a different date
-- On the Log screen, swipe the daily total card left or right to move to the previous or next day
+- In the entry editor, food search waits until you finish typing
+- Viewing long periods in Statistics and importing large CSV files are less likely to fail partway
