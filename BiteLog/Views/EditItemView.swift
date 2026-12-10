@@ -254,12 +254,16 @@ struct FoodSearchView: View {
             Button(NSLocalizedString("Cancel", comment: "Button title")) { dismiss() }
           }
         }
-        .onChange(of: searchText) { _, _ in
+        // 打つたびに探すと、1語を打ち終えるまでに何度もサーバーで食品を探すことになる。
+        // 入力が止まってから探す。文字が変わると前の待ちは取り消される
+        .task(id: searchText) {
+          try? await Task.sleep(for: .milliseconds(300))
+          guard !Task.isCancelled else { return }
           searchResults = []
           currentOffset = 0
           hasMoreData = true
           loadFailed = false
-          Task { await loadMoreItems() }
+          await loadMoreItems()
         }
     }
   }
