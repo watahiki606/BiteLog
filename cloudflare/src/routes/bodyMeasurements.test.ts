@@ -3,6 +3,8 @@ import { SELF, env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { issueSessionJwt } from '../middleware/auth';
 import { applySchema } from '../test/schema';
+import { countingDatabase } from '../test/countingDb';
+import app from '../index';
 
 const TEST_SECRET = 'dev-and-test-secret';
 
@@ -198,6 +200,22 @@ describe('POST /api/body-measurements/import (CSV一括)', () => {
     const { created, skipped } = await res.json<{ created: number; skipped: number }>();
     expect(created).toBe(0);
     expect(skipped).toBe(1);
+  });
+
+  // 無料プランでは、1回の呼び出しで D1 に投げられるクエリが50回まで。体重計は1日に何度も乗るので、数年分で数千行になる
+  it('数年分の計測でも、D1 へのクエリ50回のうちに全部取り込む', async () => {
+    const start = Date.parse('2020-01-01T00:00:00.000Z');
+    const rows = Array.from({ length: 6000 }, (_, i) => csvRow(new Date(start + i * 8 * 3600_000).toISOString(), 50));
+    const { db, usage } = countingDatabase(env.DB);
+
+    const res = await app.request('/api/body-measurements/import', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await jwtFor('user-a')}`, 'Content-Type': 'text/csv' },
+      body: [CSV_HEADER, ...rows].join('\n'),
+    }, { ...env, DB: db });
+
+    expect(await res.json()).toEqual({ created: 6000, skipped: 0 });
+    expect(usage.queries).toBeLessThanOrEqual(50);
   });
 
   it('データ行が無ければ 400', async () => {

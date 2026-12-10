@@ -256,20 +256,19 @@ const foodMasters = new Hono<{ Bindings: Bindings; Variables: Variables }>()
        WHERE li.food_master_id = ? AND li.is_master_deleted = 0`
     ).bind(id).all<any>();
 
-    for (const log of relatedLogs) {
-      const snapshot = JSON.stringify({
+    // 記録の数だけ文を出しても、batch なら1回のクエリと数える。無料プランは1回の呼び出しで50回まで
+    await c.env.DB.batch([
+      ...relatedLogs.map((log) => c.env.DB.prepare(
+        `UPDATE log_items SET nutrition_snapshot_json = ?, is_master_deleted = 1, food_master_id = NULL WHERE id = ?`
+      ).bind(JSON.stringify({
         brandName: log.brand_name,
         productName: log.product_name,
         ...nutrientsFromRow(log),
         portionSize: log.portion_size,
         portionUnit: log.portion_unit,
-      });
-      await c.env.DB.prepare(
-        `UPDATE log_items SET nutrition_snapshot_json = ?, is_master_deleted = 1, food_master_id = NULL WHERE id = ?`
-      ).bind(snapshot, log.id).run();
-    }
-
-    await c.env.DB.prepare(`DELETE FROM food_masters WHERE id = ?`).bind(id).run();
+      }), log.id)),
+      c.env.DB.prepare(`DELETE FROM food_masters WHERE id = ?`).bind(id),
+    ]);
     return c.json({ ok: true });
   });
 

@@ -3,6 +3,7 @@ import type { Bindings, Variables } from '../types';
 import { authMiddleware } from '../middleware/auth';
 import { insertFoodMaster, type FoodMasterInput } from '../lib/foodMasterSql';
 import { ADDED_NUTRIENTS, type AddedNutrients } from '../lib/nutrients';
+import { batchChunks } from '../lib/batchChunks';
 
 const csvImport = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 csvImport.use('*', authMiddleware);
@@ -10,7 +11,6 @@ csvImport.use('*', authMiddleware);
 const VALID_MEAL_TYPES = new Set(['Breakfast', 'Lunch', 'Dinner', 'Snack']);
 // 「その他」は廃止した。以前に書き出した CSV に残っていても読み飛ばさず、アプリと同じく間食として取り込む
 const LEGACY_MEAL_TYPES: Record<string, string> = { Other: 'Snack' };
-const BATCH_SIZE = 100;
 
 function parseCSVLine(line: string): string[] {
   const columns: string[] = [];
@@ -134,27 +134,33 @@ csvImport.post('/import', async (c) => {
     });
   }
 
-  // 1. FoodMasters をバッチ挿入（100件ずつ）
+  // 4つの段階は、どれも batchChunks で10回以内の batch にする。合わせて40回で、無料プランの上限50回に収まる
+
+  // 1. FoodMasters をバッチ挿入
   const foodMasters = [...foodMasterMap.values()];
   let foodMastersCreated = 0;
-  for (let i = 0; i < foodMasters.length; i += BATCH_SIZE) {
-    const chunk = foodMasters.slice(i, i + BATCH_SIZE);
+  for (const chunk of batchChunks(foodMasters)) {
     const results = await c.env.DB.batch(chunk.map(fm => insertFoodMaster(c.env.DB, fm, userId)));
     foodMastersCreated += results.filter(r => r.meta.changes > 0).length;
   }
 
-  // 2. unique_key → id マップを取得（挿入済み含む既存全件）
-  const { results: fmRows } = await c.env.DB.prepare(
-    `SELECT id, unique_key FROM food_masters`
-  ).all<{ id: string; unique_key: string }>();
-  const fmIdMap = new Map(fmRows.map(r => [r.unique_key, r.id]));
+  // 2. unique_key → id マップを取得。ほかの人が先に作っていた食品もここで id が分かる。
+  // 食品マスタ全体ではなく、CSV に出てくる食品だけを引く
+  const fmIdMap = new Map<string, string>();
+  for (const chunk of batchChunks([...foodMasterMap.keys()])) {
+    const results = await c.env.DB.batch<{ id: string; unique_key: string }>(chunk.map(key =>
+      c.env.DB.prepare(`SELECT id, unique_key FROM food_masters WHERE unique_key = ?`).bind(key)
+    ));
+    for (const r of results) {
+      for (const row of r.results) fmIdMap.set(row.unique_key, row.id);
+    }
+  }
 
-  // 3. LogItems をバッチ挿入（100件ずつ）
+  // 3. LogItems をバッチ挿入
   let created = 0;
   const affectedFoodMasterIds = new Set<string>();
 
-  for (let i = 0; i < logRows.length; i += BATCH_SIZE) {
-    const chunk = logRows.slice(i, i + BATCH_SIZE);
+  for (const chunk of batchChunks(logRows)) {
     const stmts: D1PreparedStatement[] = [];
 
     for (const row of chunk) {
@@ -178,9 +184,8 @@ csvImport.post('/import', async (c) => {
   }
 
   // 4. user_food_stats を一括UPSERT（全バッチ完了後に1回）
-  const fmIds = [...affectedFoodMasterIds];
-  for (let i = 0; i < fmIds.length; i += BATCH_SIZE) {
-    await c.env.DB.batch(fmIds.slice(i, i + BATCH_SIZE).map(fmId =>
+  for (const chunk of batchChunks([...affectedFoodMasterIds])) {
+    await c.env.DB.batch(chunk.map(fmId =>
       c.env.DB.prepare(
         `INSERT INTO user_food_stats
           (user_id, food_master_id, usage_count, last_used_date, last_number_of_servings)

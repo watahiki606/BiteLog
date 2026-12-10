@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import type { Bindings, Variables, BodyMeasurementRow } from '../types';
 import { bodyMeasurementToResponse } from '../types';
 import { authMiddleware } from '../middleware/auth';
+import { batchChunks } from '../lib/batchChunks';
 
-const BATCH_SIZE = 100;
 const DEFAULT_LIMIT = 1000;
 
 // CSVの1行をパースする（log_items のCSVインポートと同じ簡易パーサ）
@@ -173,8 +173,8 @@ const bodyMeasurements = new Hono<{ Bindings: Bindings; Variables: Variables }>(
     }
 
     let created = 0;
-    for (let i = 0; i < pending.length; i += BATCH_SIZE) {
-      const chunk = pending.slice(i, i + BATCH_SIZE);
+    // 何年分あっても、無料プランの上限の「1回の呼び出しで50クエリ」に収まるよう batchChunks で分ける
+    for (const chunk of batchChunks(pending)) {
       const results = await c.env.DB.batch(
         chunk.map((p) => insertStmt(c.env.DB, p.id, userId, p.values))
       );
