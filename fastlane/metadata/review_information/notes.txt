@@ -9,5 +9,3 @@ Where to find it: Profile tab > Health.
 - With the import turned on and no measurement yet, the card shows "Measurements from InBody will appear here."
 
 Imported values are stored in the user's BiteLog account only. They are not used for advertising and are not shared with third parties.
-
-A video of the full flow on a real device is available on request.

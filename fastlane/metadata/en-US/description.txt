@@ -1,0 +1,32 @@
+Track what you eat. Understand how you eat.
+
+BiteLog is a simple meal logging app. No strict diets, no complicated rules — just record your meals consistently, and your eating patterns will become clear on their own.
+
+
+Key Features
+
+AI Photo Analysis
+Snap a photo of your meal and let AI estimate the calories and nutrients automatically. Less typing, more logging.
+
+Quick Meal Logging
+Save your go-to foods in the Food Master and add them in one tap. Log by meal type: Breakfast, Lunch, Dinner, or Snack.
+
+Net Carbs Tracking
+Track calories, protein, fat, net carbs (carbs minus fiber), and dietary fiber separately. Perfect for low-carb or ketogenic eating.
+
+Body Composition
+BiteLog reads the weight, body fat percentage, and lean body mass that the InBody app saves to Apple Health, so you can see them alongside your meals.
+
+Cloud Sync
+Sign in with Apple or Google, and your data is automatically saved to the cloud. Switch devices without losing a single entry.
+
+CSV Import and Export
+Export all your records as a CSV file for analysis in your favorite spreadsheet app, or import data from another app.
+
+
+Great for
+
+People who want a clear picture of their daily nutrition
+People tracking protein, carbs, or fat for their goals
+Anyone who prefers a clean, no-nonsense logging experience
+Power users who want full control of their data via CSV

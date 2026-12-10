@@ -1,4 +1,5 @@
-Food search and statistics now load with less work.
+You can now bring in body composition from InBody.
 
-- In the entry editor, food search waits until you finish typing
-- Viewing long periods in Statistics and importing large CSV files are less likely to fail partway
+- BiteLog reads the weight, body fat percentage, and lean body mass that the InBody app saves to Apple Health. Turn it on under Health in the Profile tab
+- Measuring with a TANITA scale over Bluetooth has ended. Your past measurements are still there
+- Body composition details and "Change over this period" in Statistics now hide items a measurement doesn't have
