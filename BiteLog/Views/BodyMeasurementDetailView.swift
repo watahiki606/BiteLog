@@ -94,16 +94,18 @@ struct BodyMeasurementDetailContent: View {
     VStack(alignment: .leading, spacing: 28) {
       summaryCard
 
-      VStack(alignment: .leading, spacing: 12) {
-        Text(NSLocalizedString("Other measurements", comment: "Body measurement detail section"))
-          .font(.headline)
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.leading, 4)
-          .accessibilityAddTraits(.isHeader)
+      if !otherRows.isEmpty {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(NSLocalizedString("Other measurements", comment: "Body measurement detail section"))
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
 
-        LazyVGrid(columns: gridColumns, spacing: 12) {
-          ForEach(otherRows) { row in
-            BodyMetricTile(row: row)
+          LazyVGrid(columns: gridColumns, spacing: 12) {
+            ForEach(otherRows) { row in
+              BodyMetricTile(row: row)
+            }
           }
         }
       }
@@ -151,7 +153,7 @@ struct BodyMeasurementDetailContent: View {
   @ViewBuilder
   private var secondaryValues: some View {
     ForEach(Self.secondaryMetrics) { metric in
-      if let row = row(metric), row.value != nil {
+      if let row = row(metric) {
         BodyMetricSummaryValue(row: row)
       }
     }
@@ -193,12 +195,12 @@ private struct BodyHeadlineWeight: View {
         .font(.subheadline.weight(.semibold))
 
       HStack(alignment: .firstTextBaseline, spacing: 4) {
-        Text(row.value.map(row.metric.format) ?? "–")
+        Text(row.metric.format(row.value))
           .font(.system(size: size, weight: .bold, design: .rounded))
           .monospacedDigit()
           .minimumScaleFactor(0.6)
           .lineLimit(1)
-        if row.value != nil, !row.metric.unit.isEmpty {
+        if !row.metric.unit.isEmpty {
           Text(row.metric.unit)
             .font(.title2.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -272,27 +274,21 @@ private struct BodyMetricLabel: View {
   }
 }
 
-/// 数値と単位。取れなかった項目は「–」にする。0 と書くと測れたことになる。
+/// 数値と単位
 private struct BodyMetricNumber: View {
   let row: BodyMeasurementDetail.Row
   let font: Font
 
   var body: some View {
-    if let value = row.value {
-      HStack(alignment: .firstTextBaseline, spacing: 3) {
-        Text(row.metric.format(value))
-          .font(font)
-          .monospacedDigit()
-        if !row.metric.unit.isEmpty {
-          Text(row.metric.unit)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-      }
-    } else {
-      Text("–")
+    HStack(alignment: .firstTextBaseline, spacing: 3) {
+      Text(row.metric.format(row.value))
         .font(font)
-        .foregroundStyle(.secondary)
+        .monospacedDigit()
+      if !row.metric.unit.isEmpty {
+        Text(row.metric.unit)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
     }
   }
 }

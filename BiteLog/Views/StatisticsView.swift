@@ -234,10 +234,11 @@ struct StatisticsView: View {
           sectionTitle(NSLocalizedString("By Meal Type", comment: "Statistics section"))
           mealTypeCard
 
-          if hasBodyData {
+          let deltas = BodyCorrelation.deltas(settledBodyMeasurements, pick: bodyPick)
+          if !deltas.isEmpty {
             sectionTitle(
               NSLocalizedString("Change over this period", comment: "Body composition section"))
-            bodyChangeCard
+            bodyChangeCard(deltas)
           }
         }
       }
@@ -335,8 +336,6 @@ struct StatisticsView: View {
     }
     .frame(maxWidth: .infinity)
   }
-
-  private var hasBodyData: Bool { BodyCorrelation.hasBodyData(bodyMeasurements) }
 
   /// 可視期間を deltaDays 分ずらす。進む側は今日を超えないようクランプし、
   /// 戻る側は既存の無限スクロール機構でバッファを拡張する。custom は固定範囲のため無効。
@@ -453,9 +452,8 @@ struct StatisticsView: View {
   /// いまいくつかは出さない。最新の値は期間を変えても動かないので、
   /// 「この期間の変化」と書いた場所に置くと期間に連動していないように見える。
   /// いまの値は記録の画面にある。
-  private var bodyChangeCard: some View {
-    let deltas = BodyCorrelation.deltas(settledBodyMeasurements, pick: bodyPick)
-    return CardView {
+  private func bodyChangeCard(_ deltas: [BodyCorrelation.Delta]) -> some View {
+    CardView {
       VStack(alignment: .leading, spacing: 14) {
         ForEach(deltas) { delta in
           bodyChangeRow(delta)

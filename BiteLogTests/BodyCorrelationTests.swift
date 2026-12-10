@@ -200,22 +200,6 @@ struct BodyCorrelationTests {
     #expect(points.map(\.date) == points.map(\.date).sorted())
   }
 
-  // MARK: - 体組成を持っているか
-
-  @Test func 体組成が1件も無ければ持っていないと判断する() {
-    #expect(!BodyCorrelation.hasBodyData([]))
-  }
-
-  @Test func どれか1項目でもあれば持っていると判断する() {
-    // 体重だけ入っていない回もある。9項目のどれかがあればよい
-    #expect(
-      BodyCorrelation.hasBodyData([Self.measurement("2026-01-01", at: "07:00", muscle: 47.5)]))
-  }
-
-  @Test func 値がすべて空の行は持っていないと判断する() {
-    #expect(!BodyCorrelation.hasBodyData([Self.measurement("2026-01-01", at: "07:00")]))
-  }
-
   // MARK: - 期間の変化
 
   @Test func 期間の端から端までの差を出す() {
@@ -319,21 +303,42 @@ struct BodyCorrelationTests {
     let weight = deltas.first { $0.metric == .weightKg }
 
     // 0 と書くと「変わらなかった」に読める
+    #expect(weight != nil)
     #expect(weight?.change == nil)
-    #expect(weight?.measuredDays == 1)
   }
 
-  @Test func 一度も測っていない項目は差も日数も出さない() {
+  @Test func 測っていない項目は出さない() {
     let deltas = BodyCorrelation.deltas(
       [Self.measurement("2026-01-01", at: "03:00", weight: 62.0)], pick: .first)
-    let bodyFat = deltas.first { $0.metric == .bodyFatPercent }
 
-    #expect(bodyFat?.change == nil)
-    #expect(bodyFat?.measuredDays == 0)
+    #expect(deltas.map(\.metric) == [.weightKg])
   }
 
-  @Test func どの項目も同じ並びで返す() {
-    #expect(BodyCorrelation.deltas([], pick: .first).map(\.metric) == BodyMetric.allCases)
+  @Test func 期間の途中で測らなくなった項目は出さない() {
+    // TANITA から InBody に替えた期間。筋肉量は始めの日にしか無い
+    let deltas = BodyCorrelation.deltas(
+      [
+        Self.measurement("2026-01-01", at: "03:00", weight: 62.0, muscle: 46.0),
+        Self.measurement("2026-01-10", at: "03:00", weight: 61.5, muscle: 46.4),
+        Self.measurement("2026-01-20", at: "03:00", weight: 61.0, bodyFat: 20.0),
+      ], pick: .first)
+
+    #expect(deltas.map(\.metric) == [.weightKg])
+    #expect(deltas.first?.change == -1.0)
+  }
+
+  @Test func 期間の両端に値がある項目は決まった並びで返す() {
+    let deltas = BodyCorrelation.deltas(
+      [
+        Self.measurement("2026-01-01", at: "03:00", weight: 62.0, bodyFat: 21.0, muscle: 46.0),
+        Self.measurement("2026-01-20", at: "03:00", weight: 61.0, bodyFat: 20.0, muscle: 46.5),
+      ], pick: .first)
+
+    #expect(deltas.map(\.metric) == [.weightKg, .bodyFatPercent, .muscleMassKg])
+  }
+
+  @Test func 記録が無ければ何も返さない() {
+    #expect(BodyCorrelation.deltas([], pick: .first).isEmpty)
   }
 
   // MARK: - 折れ線の切れ目
