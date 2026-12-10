@@ -363,6 +363,7 @@ const METRIC_TEXT: Record<BodyMetricKey, { name: string; unit: string }> = {
   metabolicAge:        { name: '体内年齢',       unit: '歳' },
   boneMassKg:          { name: '推定骨量',       unit: 'kg' },
   bodyWaterPercent:    { name: '体水分率',       unit: '%' },
+  leanBodyMassKg:      { name: '除脂肪量',       unit: 'kg' },
 };
 
 function amount(source: SourceKey, kcal: number): string {

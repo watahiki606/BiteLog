@@ -21,13 +21,14 @@ export type DailyStat = CoreNutrients & AddedNutrients & {
   metabolicAge: number | null;
   boneMassKg: number | null;
   bodyWaterPercent: number | null;
+  leanBodyMassKg: number | null;
 };
 
 /** 折れ線の対象になる体組成指標（DailyStat の number|null フィールド）。 */
 export type BodyMetricKey =
   | 'weightKg' | 'bodyFatPercent' | 'muscleMassKg' | 'muscleScore'
   | 'visceralFatLevel' | 'basalMetabolismKcal' | 'metabolicAge'
-  | 'boneMassKg' | 'bodyWaterPercent';
+  | 'boneMassKg' | 'bodyWaterPercent' | 'leanBodyMassKg';
 
 export interface BodyMetricConfig {
   key: BodyMetricKey;
@@ -50,6 +51,7 @@ export const BODY_METRICS: BodyMetricConfig[] = [
   { key: 'metabolicAge',        label: 'META AGE',     unit: 'yr',   color: '#2dd4bf' },
   { key: 'boneMassKg',          label: 'BONE MASS',    unit: 'kg',   color: '#94a3b8' },
   { key: 'bodyWaterPercent',    label: 'BODY WATER',   unit: '%',    color: '#60a5fa' },
+  { key: 'leanBodyMassKg',      label: 'LEAN MASS',    unit: 'kg',   color: '#34d399' },
 ];
 
 /** 表示する栄養素軸（StatisticsPage の Metric と揃える）。 */

@@ -9,7 +9,7 @@ function stat(date: string, over: Partial<DailyStat> = {}): DailyStat {
     date, calories: 500, protein: 20, fat: 10, netCarbs: 60, dietaryFiber: 5,
     weightKg: null, bodyFatPercent: null, muscleMassKg: null, muscleScore: null,
     visceralFatLevel: null, basalMetabolismKcal: null, metabolicAge: null,
-    boneMassKg: null, bodyWaterPercent: null, ...over,
+    boneMassKg: null, bodyWaterPercent: null, leanBodyMassKg: null, ...over,
   };
 }
 
