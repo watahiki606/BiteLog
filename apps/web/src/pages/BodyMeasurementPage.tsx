@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createClient } from '@/lib/api';
+import { BODY_CSV_ROWS, csvParts } from '@/lib/requestChunks';
 import type { ToastMessage } from '@/components/Toast';
 import { useBodyMeasurements, type BodyMeasurement } from '@/hooks/useBodyMeasurements';
 
@@ -117,17 +118,24 @@ export default function BodyMeasurementPage({ onToast }: Props) {
       // init.headers を渡すと Hono クライアントが Authorization ヘッダごと
       // 上書きしてしまう（client.js: ...opt.init が headers の後に展開される）。
       // import は c.req.text() で読むため Content-Type 指定は不要。body だけ渡す。
-      const res = await createClient().api['body-measurements'].import.$post(
-        {},
-        { init: { body: csvText } }
-      );
-      if (!res.ok) throw new Error();
-      const { created, skipped } = await res.json();
+      let created = 0;
+      let skipped = 0;
+      // 同じ日時の計測はサーバーが飛ばすので、途中で失敗してもそのまま選び直せば続きから入る
+      for (const part of csvParts(csvText, BODY_CSV_ROWS)) {
+        const res = await createClient().api['body-measurements'].import.$post(
+          {},
+          { init: { body: part } }
+        );
+        if (!res.ok) throw new Error();
+        const result = await res.json();
+        created += result.created;
+        skipped += result.skipped;
+      }
       onToast({ message: `${created}件登録（${skipped}件スキップ）`, type: 'success' });
-      mutate();
     } catch {
       onToast({ message: 'インポートに失敗しました', type: 'error' });
     } finally {
+      mutate();
       setImporting(false);
     }
   }

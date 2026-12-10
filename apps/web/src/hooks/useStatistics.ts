@@ -1,12 +1,15 @@
 import useSWR from 'swr';
 import { createClient } from '@/lib/api';
 import type { DaySummary } from '@/lib/statistics';
+import { SUMMARY_DAYS, fetchByRanges } from '@/lib/requestChunks';
 
 async function fetchSummary([, from, to]: [string, string, string]): Promise<DaySummary[]> {
-  const res = await createClient().api['log-items'].summary.$get({ query: { from, to } });
-  if (!res.ok) throw new Error('summary');
-  const data = await res.json();
-  return data.items as DaySummary[];
+  return fetchByRanges(from, to, SUMMARY_DAYS, async (from, to) => {
+    const res = await createClient().api['log-items'].summary.$get({ query: { from, to } });
+    if (!res.ok) throw new Error('summary');
+    const data = await res.json();
+    return data.items as DaySummary[];
+  });
 }
 
 /**

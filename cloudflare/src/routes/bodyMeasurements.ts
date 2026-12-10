@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import type { Bindings, Variables, BodyMeasurementRow } from '../types';
 import { bodyMeasurementToResponse } from '../types';
 import { authMiddleware } from '../middleware/auth';
+import { batchChunks } from '../lib/batchChunks';
 
-const BATCH_SIZE = 100;
 const DEFAULT_LIMIT = 1000;
 
 // CSVの1行をパースする（log_items のCSVインポートと同じ簡易パーサ）
@@ -85,6 +85,7 @@ const bodyMeasurements = new Hono<{ Bindings: Bindings; Variables: Variables }>(
     const to = c.req.query('to');
 
     // source_date が空の行は暦日が分からないので measured_at から補う。
+    // この式には idx_body_measurements_user_day を張ってある。形を変えるならインデックスも作り直す
     const day = `COALESCE(source_date, substr(measured_at, 1, 10))`;
     const where = ['user_id = ?'];
     const binds: (string | number)[] = [userId];
@@ -173,8 +174,8 @@ const bodyMeasurements = new Hono<{ Bindings: Bindings; Variables: Variables }>(
     }
 
     let created = 0;
-    for (let i = 0; i < pending.length; i += BATCH_SIZE) {
-      const chunk = pending.slice(i, i + BATCH_SIZE);
+    // 何年分あっても、無料プランの上限の「1回の呼び出しで50クエリ」に収まるよう batchChunks で分ける
+    for (const chunk of batchChunks(pending)) {
       const results = await c.env.DB.batch(
         chunk.map((p) => insertStmt(c.env.DB, p.id, userId, p.values))
       );

@@ -16,6 +16,64 @@ const FM_SELECT = `
 const FM_JOIN = `FROM food_masters fm
   LEFT JOIN user_food_stats ufs ON ufs.food_master_id = fm.id AND ufs.user_id = ?`;
 
+type Candidates = { sql: string; binds: (string | number)[] };
+
+/** 0009 の food_master_name_grams が持つ、名前の各文字から始まる部分の長さ */
+const GRAM_LENGTH = 4;
+
+/**
+ * 検索語にあたりうる食品の id。名前の索引で、語の頭の4文字で始まる部分を持つ食品に絞る。
+ * 語が名前に含まれるなら、その位置から始まる部分は必ず語の頭で始まるので、取りこぼさない。
+ * 絞ったあとの判定は、呼ぶ側の条件をそのまま使う。
+ * 語が複数なら一番長い語で絞る。長いほど当たる食品が少ない。
+ * 言い換えのある語は、言い換えた語でも当たるので、言い換えた語のうち一番長い語でも絞って合わせる
+ */
+function searchCandidates(words: string[]): Candidates {
+  const longest = (list: string[]) => list.reduce((a, b) => ([...b].length > [...a].length ? b : a));
+  const word = longest(words);
+  const composition = compositionWordsFor(word);
+  const terms = composition ? [word, longest(composition)] : [word];
+  return {
+    sql: terms.map(() =>
+      `SELECT food_master_id FROM food_master_name_grams
+       WHERE gram >= substr(lower(?), 1, ${GRAM_LENGTH}) AND gram < substr(lower(?), 1, ${GRAM_LENGTH}) || char(1114111)`
+    ).join(' UNION '),
+    binds: terms.flatMap((t) => [t, t]),
+  };
+}
+
+const USED_BY_ME = `EXISTS (SELECT 1 FROM user_food_stats u
+  WHERE u.user_id = ? AND u.food_master_id = fm.id AND (u.usage_count > 0 OR u.last_used_date IS NOT NULL))`;
+
+/**
+ * 検索語の無い一覧で、先頭から count 件に入りうる食品の id。
+ * 並び順は、使ったことのある食品のあと、使っていない食品を自分の食品、ほかの人の食品、国の一覧の順に並べる。
+ * 使っていない食品は、それぞれの区分の中で先頭から count 件までしか前に来ないので、区分ごとに count 件だけ読む。
+ * 使ったことのある食品は、回数が 0 でも最後に使った日があれば、使っていない食品より前に並ぶので全部入れる
+ */
+function listCandidates(userId: string, onlyMine: boolean, count: number): Candidates {
+  const used: Candidates = {
+    sql: `SELECT food_master_id FROM user_food_stats WHERE user_id = ? AND (usage_count > 0 OR last_used_date IS NOT NULL)`,
+    binds: [userId],
+  };
+  const unused = (filter: Candidates, order: string): Candidates => ({
+    sql: `SELECT id FROM (SELECT fm.id FROM food_masters fm
+      WHERE ${filter.sql} AND NOT ${USED_BY_ME} ORDER BY ${order} LIMIT ?)`,
+    binds: [...filter.binds, userId, count],
+  });
+  const parts = [
+    used,
+    unused({ sql: 'fm.created_by = ?', binds: [userId] }, 'fm.product_name, fm.id'),
+    ...(onlyMine ? [] : [
+      unused({ sql: `fm.created_by <> ? AND fm.created_by <> '${COMPOSITION_CREATOR}'`, binds: [userId] },
+        'fm.product_name, fm.id'),
+      unused({ sql: `fm.created_by = '${COMPOSITION_CREATOR}'`, binds: [] },
+        'length(fm.product_name), fm.product_name, fm.id'),
+    ]),
+  ];
+  return { sql: parts.map((p) => p.sql).join(' UNION ALL '), binds: parts.flatMap((p) => p.binds) };
+}
+
 const foodMasters = new Hono<{ Bindings: Bindings; Variables: Variables }>()
   .use('*', authMiddleware)
   .get('/', async (c) => {
@@ -44,26 +102,37 @@ const foodMasters = new Hono<{ Bindings: Bindings; Variables: Variables }>()
       conditions.push(`(${alternatives.map((a) => `(${a})`).join(' OR ')})`);
     }
     if (onlyMine) {
-      conditions.push('fm.created_by = ?');
+      // 頭の + で、この条件をインデックスに使わせない。使うと自分の食品を全部読み、候補で絞る意味が無くなる
+      conditions.push('+fm.created_by = ?');
       binds.push(userId);
     }
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    // 食品を全部読まないよう、先に候補の id を決めてから条件で絞る
+    const candidates = words.length > 0
+      ? searchCandidates(words)
+      : listCandidates(userId, onlyMine, offset + limit);
+    const where = `WHERE ${['fm.id IN candidate', ...conditions].join(' AND ')}`;
+    const withCandidates = `WITH candidate(id) AS (${candidates.sql})`;
 
     const [dataResult, countResult] = await Promise.all([
       // 使ったことのある食品、自分の食品、ほかの人の食品、国の一覧の食品の順。
       // 国の一覧は 2,538 食品あり、前に出すと自分の食品が埋もれる。一覧の中では名前の短いものほど一般的な食品なので先に出す。
       // 同じ順位の食品も並びを決めておく。決めないと、ページを送ったときに同じ食品が二度出たり抜けたりする
       c.env.DB.prepare(
-        `SELECT ${FM_SELECT} ${FM_JOIN} ${where}
+        `${withCandidates} SELECT ${FM_SELECT} ${FM_JOIN} ${where}
          ORDER BY usage_count DESC, ufs.last_used_date DESC,
            fm.created_by = ? DESC,
            fm.created_by = '${COMPOSITION_CREATOR}',
            CASE WHEN fm.created_by = '${COMPOSITION_CREATOR}' THEN length(fm.product_name) END,
            fm.product_name, fm.id
          LIMIT ? OFFSET ?`
-      ).bind(userId, ...binds, userId, limit, offset).all<FoodMasterRow>(),
-      c.env.DB.prepare(`SELECT COUNT(*) as count FROM food_masters fm ${where}`)
-        .bind(...binds).first<{ count: number }>(),
+      ).bind(...candidates.binds, userId, ...binds, userId, limit, offset).all<FoodMasterRow>(),
+      words.length > 0
+        ? c.env.DB.prepare(
+          `${withCandidates} SELECT COUNT(*) as count FROM food_masters fm ${where}`
+        ).bind(...candidates.binds, ...binds).first<{ count: number }>()
+        : c.env.DB.prepare(
+          `SELECT COALESCE(SUM(food_count), 0) as count FROM food_master_counts${onlyMine ? ' WHERE created_by = ?' : ''}`
+        ).bind(...(onlyMine ? [userId] : [])).first<{ count: number }>(),
     ]);
     const rows = dataResult.results;
     const total = countResult?.count ?? 0;
@@ -187,20 +256,19 @@ const foodMasters = new Hono<{ Bindings: Bindings; Variables: Variables }>()
        WHERE li.food_master_id = ? AND li.is_master_deleted = 0`
     ).bind(id).all<any>();
 
-    for (const log of relatedLogs) {
-      const snapshot = JSON.stringify({
+    // 記録の数だけ文を出しても、batch なら1回のクエリと数える。無料プランは1回の呼び出しで50回まで
+    await c.env.DB.batch([
+      ...relatedLogs.map((log) => c.env.DB.prepare(
+        `UPDATE log_items SET nutrition_snapshot_json = ?, is_master_deleted = 1, food_master_id = NULL WHERE id = ?`
+      ).bind(JSON.stringify({
         brandName: log.brand_name,
         productName: log.product_name,
         ...nutrientsFromRow(log),
         portionSize: log.portion_size,
         portionUnit: log.portion_unit,
-      });
-      await c.env.DB.prepare(
-        `UPDATE log_items SET nutrition_snapshot_json = ?, is_master_deleted = 1, food_master_id = NULL WHERE id = ?`
-      ).bind(snapshot, log.id).run();
-    }
-
-    await c.env.DB.prepare(`DELETE FROM food_masters WHERE id = ?`).bind(id).run();
+      }), log.id)),
+      c.env.DB.prepare(`DELETE FROM food_masters WHERE id = ?`).bind(id),
+    ]);
     return c.json({ ok: true });
   });
 

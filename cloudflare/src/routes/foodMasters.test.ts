@@ -4,6 +4,8 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { issueSessionJwt } from '../middleware/auth';
 import { applySchema } from '../test/schema';
 import { compositionFoodUpsert } from '../lib/composition';
+import { countingDatabase } from '../test/countingDb';
+import app from '../index';
 
 const TEST_SECRET = 'dev-and-test-secret';
 
@@ -191,5 +193,37 @@ describe('POST /api/food-masters', () => {
     const body = await res.json<{ id: string; calories: number }>();
     expect(body.id).toBe('11111111-1111-1111-1111-111111111111');
     expect(body.calories).toBe(650);
+  });
+});
+
+describe('DELETE /api/food-masters/:id', () => {
+  // 無料プランでは、1回の呼び出しで D1 に投げられるクエリが50回まで。よく食べる食品ほど記録が多い
+  it('記録が多い食品でも、D1 へのクエリ50回のうちに消し、記録には消す前の名前と値を残す', async () => {
+    await env.DB.prepare('DELETE FROM log_items').run();
+    await env.DB.prepare(
+      `INSERT INTO food_masters (id, brand_name, product_name, calories, unique_key, created_by)
+       VALUES ('fm-many', '店', 'ご飯', 250, '店|ご飯|g', 'user-a')`
+    ).run();
+    await env.DB.batch(Array.from({ length: 60 }, (_, i) => env.DB.prepare(
+      `INSERT INTO log_items (id, user_id, timestamp, log_date, meal_type, food_master_id)
+       VALUES (?, 'user-a', '2026-01-01T00:00:00Z', '2026-01-01', 'Lunch', 'fm-many')`
+    ).bind(`log-${i}`)));
+    const { db, usage } = countingDatabase(env.DB);
+
+    const res = await app.request('/api/food-masters/fm-many', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${await issueSessionJwt('user-a', TEST_SECRET)}` },
+    }, { ...env, DB: db });
+
+    expect(res.status).toBe(200);
+    expect(usage.queries).toBeLessThanOrEqual(50);
+    const logs = await env.DB.prepare(
+      `SELECT COUNT(*) AS n, MIN(is_master_deleted) AS deleted, COUNT(food_master_id) AS linked,
+         MIN(json_extract(nutrition_snapshot_json, '$.productName')) AS name,
+         MIN(json_extract(nutrition_snapshot_json, '$.calories')) AS calories
+       FROM log_items`
+    ).first();
+    expect(logs).toEqual({ n: 60, deleted: 1, linked: 0, name: 'ご飯', calories: 250 });
+    expect(await env.DB.prepare(`SELECT id FROM food_masters WHERE id = 'fm-many'`).first()).toBeNull();
   });
 });

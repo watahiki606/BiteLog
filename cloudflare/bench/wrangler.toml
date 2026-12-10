@@ -1,0 +1,14 @@
+# 計測用。手元でだけ動かす。デプロイしない
+name = "bitelog-bench"
+main = "worker.ts"
+compatibility_date = "2024-12-05"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bitelog-bench"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+WORKER_JWT_SECRET = "bench-secret"
+ADMIN_USER_ID = "admin-user"
