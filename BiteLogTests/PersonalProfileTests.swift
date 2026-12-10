@@ -46,4 +46,16 @@ struct PersonalProfileTests {
 
     #expect(PersonalProfile.load(defaults: defaults) == Self.profile)
   }
+
+  @Test func 体組成計の個人データとして保存した古い値からも年齢と性別を読む() {
+    let defaults = Self.defaults()
+    let json = Data(
+      """
+      {"nickname": "ME", "birthDate": {"year": 1990, "month": 4, "day": 1}, "heightCm": 170,
+       "sex": 0, "bodyType": 0, "clothingWeightKg": 0.5, "region": 1}
+      """.utf8)
+    defaults.set(json, forKey: PersonalProfile.olderStorageKey)
+
+    #expect(PersonalProfile.load(defaults: defaults) == Self.profile)
+  }
 }

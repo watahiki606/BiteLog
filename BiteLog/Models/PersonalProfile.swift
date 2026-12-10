@@ -15,10 +15,19 @@ struct PersonalProfile: Equatable, Codable {
   var sex: Sex
 
   static let storageKey = "PersonalProfile"
+  /// 体組成計の個人データの保存先。生年月日と性別が同じ形で入っている。
+  /// こちらにしか値が無い端末でも、目安量の年齢と性別を失わないように読む
+  static let olderStorageKey = "TanitaProfile"
 
   static func load(defaults: UserDefaults = .standard) -> PersonalProfile? {
-    guard let data = defaults.data(forKey: storageKey) else { return nil }
-    return try? JSONDecoder().decode(PersonalProfile.self, from: data)
+    for key in [storageKey, olderStorageKey] {
+      if let data = defaults.data(forKey: key),
+        let profile = try? JSONDecoder().decode(PersonalProfile.self, from: data)
+      {
+        return profile
+      }
+    }
+    return nil
   }
 
   static func save(_ profile: PersonalProfile, defaults: UserDefaults = .standard) {
