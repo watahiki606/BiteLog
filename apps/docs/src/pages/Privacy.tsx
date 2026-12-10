@@ -31,14 +31,42 @@ const sections = [
           <li>栄養目標（目標タンパク質・脂質・炭水化物・食物繊維量）</li>
         </ul>
 
-        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.3 写真・画像</h3>
+        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.3 体組成データ</h3>
+        <p className="mb-3">
+          体重、体脂肪率、除脂肪量など、体組成計の測定値を保存します。
+          体組成計から直接受け取った値、CSV から取り込んだ値、手で入力した値、
+          ヘルスケアから取り込んだ値のいずれも、同じ体組成のデータとして扱います。
+        </p>
+
+        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.4 ヘルスケアのデータ</h3>
+        <p className="mb-3">
+          ヘルスケアからの取り込みは、プロフィールの「ヘルスケア」でオンにしたときだけ動きます。
+          オンにすると、iOS が読み取りの許可をお尋ねします。
+          許可した場合に、本アプリは次の3つを読み取ります：
+        </p>
+        <ul className="list-disc ml-5 space-y-1">
+          <li>体重</li>
+          <li>体脂肪率</li>
+          <li>除脂肪量</li>
+        </ul>
+        <p className="mt-3">
+          読み取るのは、InBody のアプリがヘルスケアに記録した値だけです。
+          ほかのアプリや手入力の値は取り込みません。
+          ヘルスケアには何も書き込みません。
+          読み取った値は、お客様の体組成のデータとして Cloudflare のサーバーに保存されます。
+          広告やマーケティングには使いません。
+          広告配信のために Google AdMob へ渡すこともありません。
+          第三者に提供することもありません。
+        </p>
+
+        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.5 写真・画像</h3>
         <p className="mb-3">
           AI食品分析機能をご利用の際、カメラで撮影した写真またはフォトライブラリから
           選択した画像を取得します。これらの画像は栄養素分析の目的でサーバーに送信されます。
           画像データは分析処理後、サーバーには保存されません。
         </p>
 
-        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.4 その他の情報</h3>
+        <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.6 その他の情報</h3>
         <ul className="list-disc ml-5 space-y-1">
           <li>言語設定（日本語・英語・システム設定に従う）</li>
           <li>アプリの使用状況データ（広告配信のため Google AdMob が収集）</li>
@@ -61,7 +89,7 @@ const sections = [
     title: '4. データの保存場所',
     content: (
       <p>
-        お客様の食事記録・食品マスター・栄養目標データは、
+        お客様の食事記録・食品マスター・栄養目標・体組成のデータは、
         Cloudflare Workers を基盤とするクラウドサーバーに保存されます。
         通信はすべて HTTPS により暗号化されています。
         認証トークンはサーバーには保存されず、デバイスの Keychain のみに保存されます。
@@ -118,6 +146,7 @@ const sections = [
         <p className="mb-3">収集したデータは以下の目的でのみ使用します：</p>
         <ul className="list-disc ml-5 space-y-1">
           <li>食事記録・栄養管理機能の提供</li>
+          <li>体組成の記録・表示</li>
           <li>AI 食品画像分析の実行</li>
           <li>ユーザーアカウントの認証・セッション管理</li>
           <li>アプリの改善・新機能の開発</li>
@@ -156,6 +185,12 @@ const sections = [
           <li>
             <strong className="text-fg-subtle">データのエクスポート</strong> —
             プロフィールの「CSV エクスポート」から全食事記録を CSV 形式でダウンロードできます
+          </li>
+          <li>
+            <strong className="text-fg-subtle">ヘルスケアの取り込みの停止</strong> —
+            プロフィールの「ヘルスケア」でオフにすると、取り込みを止められます。
+            iOS の設定アプリのヘルスケアから、本アプリの読み取りの許可を外すこともできます。
+            取り込み済みの体組成は、上の「すべてのデータを削除」で消せます
           </li>
           <li>
             <strong className="text-fg-subtle">広告トラッキングの制限</strong> —
@@ -230,7 +265,7 @@ export default function Privacy() {
           <h1 className="text-3xl font-bold text-neon-cyan text-glow-cyan mb-3">
             プライバシーポリシー
           </h1>
-          <p className="text-xs text-fg-muted">最終更新日：2025年5月31日</p>
+          <p className="text-xs text-fg-muted">最終更新日：2026年12月10日</p>
         </div>
 
         <div className="space-y-8">
