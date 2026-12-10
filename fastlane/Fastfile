@@ -231,7 +231,7 @@ platform :ios do
       # 画面写真は screenshots_upload で上げたものを引き継ぐ。申請のたびに上げ直すと、
       # 審査に出す前に画面写真だけ直したいときにも、毎回撮り直しが要るため。
       skip_screenshots: true,
-      # metadata は release_notes だけ置いてある。
+      # metadata は release_notes と description だけ置いてある。
       # ファイルの無い項目は App Store Connect の内容がそのまま残る。
       skip_metadata: false,
 

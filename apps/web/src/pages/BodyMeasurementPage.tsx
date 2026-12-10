@@ -21,6 +21,7 @@ const emptyForm = {
   metabolicAge: '',
   boneMassKg: '',
   bodyWaterPercent: '',
+  leanBodyMassKg: '',
 };
 type FormData = typeof emptyForm;
 
@@ -34,6 +35,7 @@ const numFields: { key: keyof FormData; label: string; step?: string }[] = [
   { key: 'metabolicAge',        label: '体内年齢',         step: '1' },
   { key: 'boneMassKg',          label: '推定骨量 (kg)',    step: '0.1' },
   { key: 'bodyWaterPercent',    label: '体水分率 (%)',     step: '0.1' },
+  { key: 'leanBodyMassKg',      label: '除脂肪量 (kg)',    step: '0.1' },
 ];
 
 function fmtDateTime(iso: string): string {
@@ -177,16 +179,16 @@ export default function BodyMeasurementPage({ onToast }: Props) {
         <table className="w-full text-xs border-collapse">
           <thead className="sticky top-0 bg-bg-surface">
             <tr>
-              {['計測日時', '体重kg', '体脂肪%', '筋肉kg', '内臓脂肪', '基礎代謝', '体内年齢', '体水分%', ''].map((h) => (
+              {['計測日時', '体重kg', '体脂肪%', '筋肉kg', '除脂肪kg', '内臓脂肪', '基礎代謝', '体内年齢', '体水分%', ''].map((h) => (
                 <th key={h} className="px-4 py-3 text-left text-muted-foreground tracking-widest font-normal border-b border-border-dim">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground tracking-widest">LOADING...</td></tr>
+              <tr><td colSpan={10} className="px-4 py-8 text-center text-muted-foreground tracking-widest">LOADING...</td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground tracking-widest">NO DATA</td></tr>
+              <tr><td colSpan={10} className="px-4 py-8 text-center text-muted-foreground tracking-widest">NO DATA</td></tr>
             ) : items.map((item) => (
               <motion.tr key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 className="border-b border-border-dim hover:bg-neon-cyan/5 transition-colors group"
@@ -195,6 +197,7 @@ export default function BodyMeasurementPage({ onToast }: Props) {
                 <td className="px-4 py-3 text-neon-yellow">{num(item.weightKg)}</td>
                 <td className="px-4 py-3 text-neon-magenta">{num(item.bodyFatPercent)}</td>
                 <td className="px-4 py-3 text-neon-green">{num(item.muscleMassKg)}</td>
+                <td className="px-4 py-3 text-neon-green">{num(item.leanBodyMassKg)}</td>
                 <td className="px-4 py-3 text-neon-cyan">{num(item.visceralFatLevel)}</td>
                 <td className="px-4 py-3 text-muted-foreground">{num(item.basalMetabolismKcal)}</td>
                 <td className="px-4 py-3 text-muted-foreground">{num(item.metabolicAge)}</td>

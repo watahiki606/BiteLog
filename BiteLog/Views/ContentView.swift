@@ -85,7 +85,7 @@ struct ContentView: View {
           selectedDate = Calendar.current.startOfDay(for: Date())
           logRefreshTrigger += 1
         }
-        // プロフィールで体組成計を登録したり目標を変えたりして戻ってきたら、記録を読み直す。
+        // プロフィールでヘルスケアの取り込みを入れたり目標を変えたりして戻ってきたら、記録を読み直す。
         // 読み直さないと、次に日付を動かすまで体組成のカードや目標が古いまま
         if newValue == .log && selectedTab == .profile {
           logRefreshTrigger += 1

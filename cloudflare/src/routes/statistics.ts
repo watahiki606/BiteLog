@@ -15,6 +15,7 @@ const BODY_AVG_FIELDS = [
   { col: 'metabolic_age',         key: 'metabolicAge' },
   { col: 'bone_mass_kg',          key: 'boneMassKg' },
   { col: 'body_water_percent',    key: 'bodyWaterPercent' },
+  { col: 'lean_body_mass_kg',     key: 'leanBodyMassKg' },
 ] as const;
 
 type BodyKey = (typeof BODY_AVG_FIELDS)[number]['key'];

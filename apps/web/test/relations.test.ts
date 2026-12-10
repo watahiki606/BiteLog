@@ -10,7 +10,7 @@ function stat(over: Partial<DailyStat>): DailyStat {
     date: '2025-01-06', calories: 0, protein: 0, fat: 0, netCarbs: 0, dietaryFiber: 0,
     weightKg: null, bodyFatPercent: null, muscleMassKg: null, muscleScore: null,
     visceralFatLevel: null, basalMetabolismKcal: null, metabolicAge: null,
-    boneMassKg: null, bodyWaterPercent: null, ...over,
+    boneMassKg: null, bodyWaterPercent: null, leanBodyMassKg: null, ...over,
   };
 }
 
@@ -23,7 +23,7 @@ function day(n: number): string {
 const NO_BODY: Record<BodyMetricKey, number | null> = {
   weightKg: null, bodyFatPercent: null, muscleMassKg: null, muscleScore: null,
   visceralFatLevel: null, basalMetabolismKcal: null, metabolicAge: null,
-  boneMassKg: null, bodyWaterPercent: null,
+  boneMassKg: null, bodyWaterPercent: null, leanBodyMassKg: null,
 };
 
 function intake(p: number, f: number, c: number, o: number): Record<SourceKey, number> {

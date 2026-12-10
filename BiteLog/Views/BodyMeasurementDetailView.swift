@@ -1,17 +1,16 @@
 import SwiftUI
 
-/// 測定1件の中身。測り終えたときに開くのもこの画面。
+/// 測定1件の中身。
 ///
-/// 乗り終えた人がまず知りたいのは体重と、前より増えたか減ったか。体重を大きく出し、
-/// 体脂肪率と筋肉量をその下に添える。残りの6項目は小さなカードに並べる。
-/// 9項目を同じ大きさの表にすると、どこを見ればいいかが分からない。
+/// 開いた人がまず知りたいのは体重と、前より増えたか減ったか。体重を大きく出し、
+/// 体脂肪率と筋肉量か除脂肪量をその下に添える。残りの項目は小さなカードに並べる。
+/// すべてを同じ大きさの表にすると、どこを見ればいいかが分からない。
 ///
 /// 差はカードには置かずここに置く。並んだ数字の横に差があると、
 /// 1日の上下を変化として読んでしまう。1件を開いて見にきた人には出してよい。
 /// 何と比べたかは必ず書く。間が空いていても読み違えない。
 ///
-/// 取り込みをやり直したいときや、他人が乗ったぶんが混ざったときのために、
-/// ここから消せるようにしている。
+/// 他人が乗ったぶんが混ざったときのために、ここから消せるようにしている。
 ///
 /// 推移は統計の画面にある。栄養のグラフに体組成の折れ線を重ねる形なので、
 /// 食べ方が体にどう出ているかはそこで見る。
@@ -62,11 +61,6 @@ struct BodyMeasurementDetailView: View {
         }
       }
       Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
-    } message: {
-      Text(
-        NSLocalizedString(
-          "The scale keeps its own copy, so it may come back the next time you connect.",
-          comment: "Body measurement delete message"))
     }
   }
 }
@@ -78,8 +72,11 @@ struct BodyMeasurementDetailContent: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  /// 体重の下に添える2項目。カードに出しているのと同じ並び
-  private static let secondaryMetrics: [BodyMetric] = [.bodyFatPercent, .muscleMassKg]
+  /// 体重の下に添える項目。カードに出しているのと同じ並び。
+  /// 測った機器が返さなかった項目は出さない
+  private static let secondaryMetrics: [BodyMetric] = [
+    .bodyFatPercent, .muscleMassKg, .leanBodyMassKg,
+  ]
 
   private var rows: [BodyMeasurementDetail.Row] {
     BodyMeasurementDetail.rows(for: measurement, reference: reference)
@@ -97,16 +94,18 @@ struct BodyMeasurementDetailContent: View {
     VStack(alignment: .leading, spacing: 28) {
       summaryCard
 
-      VStack(alignment: .leading, spacing: 12) {
-        Text(NSLocalizedString("Other measurements", comment: "Body measurement detail section"))
-          .font(.headline)
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.leading, 4)
-          .accessibilityAddTraits(.isHeader)
+      if !otherRows.isEmpty {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(NSLocalizedString("Other measurements", comment: "Body measurement detail section"))
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
 
-        LazyVGrid(columns: gridColumns, spacing: 12) {
-          ForEach(otherRows) { row in
-            BodyMetricTile(row: row)
+          LazyVGrid(columns: gridColumns, spacing: 12) {
+            ForEach(otherRows) { row in
+              BodyMetricTile(row: row)
+            }
           }
         }
       }
@@ -135,7 +134,7 @@ struct BodyMeasurementDetailContent: View {
 
       Divider()
 
-      // 大きな文字では2つを横に並べると数値が切れる
+      // 大きな文字では横に並べると数値が切れる
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 16) { secondaryValues }
       } else {
@@ -196,12 +195,12 @@ private struct BodyHeadlineWeight: View {
         .font(.subheadline.weight(.semibold))
 
       HStack(alignment: .firstTextBaseline, spacing: 4) {
-        Text(row.value.map(row.metric.format) ?? "–")
+        Text(row.metric.format(row.value))
           .font(.system(size: size, weight: .bold, design: .rounded))
           .monospacedDigit()
           .minimumScaleFactor(0.6)
           .lineLimit(1)
-        if row.value != nil, !row.metric.unit.isEmpty {
+        if !row.metric.unit.isEmpty {
           Text(row.metric.unit)
             .font(.title2.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -275,27 +274,21 @@ private struct BodyMetricLabel: View {
   }
 }
 
-/// 数値と単位。取れなかった項目は「–」にする。0 と書くと測れたことになる。
+/// 数値と単位
 private struct BodyMetricNumber: View {
   let row: BodyMeasurementDetail.Row
   let font: Font
 
   var body: some View {
-    if let value = row.value {
-      HStack(alignment: .firstTextBaseline, spacing: 3) {
-        Text(row.metric.format(value))
-          .font(font)
-          .monospacedDigit()
-        if !row.metric.unit.isEmpty {
-          Text(row.metric.unit)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-      }
-    } else {
-      Text("–")
+    HStack(alignment: .firstTextBaseline, spacing: 3) {
+      Text(row.metric.format(row.value))
         .font(font)
-        .foregroundStyle(.secondary)
+        .monospacedDigit()
+      if !row.metric.unit.isEmpty {
+        Text(row.metric.unit)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
     }
   }
 }

@@ -32,7 +32,7 @@ enum BodyCardSummary {
   /// 前回いつ測ったかを遡る範囲。
   ///
   /// 見ている日と前日だけでは「前回は何日前か」を出せない。1か月あいだが空いた人には
-  /// 前回の値を出さずに、測る導線だけを出す。
+  /// 前回の値を出さない。
   static let lookbackDays = 30
 
   static func make(
@@ -78,7 +78,7 @@ enum BodyCardSummary {
   }
 }
 
-/// 測定1件を開いたときに並べる9項目と、比べる相手。
+/// 測定1件を開いたときに並べる項目と、比べる相手。
 ///
 /// 比べるのは、前に測った日のうち最後の日の、時刻がいちばん近い回。
 /// 体重は1日のうちに1kg以上動くので、昨日の夜と今朝を比べると寝ている間に
@@ -87,23 +87,24 @@ enum BodyCardSummary {
 enum BodyMeasurementDetail {
   struct Row: Equatable, Identifiable {
     let metric: BodyMetric
-    /// 取れなかった項目は `nil`。0 と書くと測れたことになる
-    let value: Double?
+    let value: Double
     /// 比べる相手が同じ項目を測っていなければ出せない
     let change: Double?
 
     var id: String { metric.rawValue }
   }
 
+  /// その回に値がある項目だけを返す。
+  ///
+  /// 記録した経路ごとに持つ項目が違う。InBody の回に TANITA だけの項目を「–」で並べると、
+  /// 測れなかったように見える。
   static func rows(
     for measurement: BodyMeasurementDTO, reference: BodyMeasurementDTO?
   ) -> [Row] {
-    BodyMetric.allCases.map { metric in
-      let value = metric.value(of: measurement)
+    BodyMetric.allCases.compactMap { metric in
+      guard let value = metric.value(of: measurement) else { return nil }
       let previous = reference.flatMap { metric.value(of: $0) }
-      return Row(
-        metric: metric, value: value,
-        change: zip2(value, previous).map { $0 - $1 })
+      return Row(metric: metric, value: value, change: previous.map { value - $0 })
     }
   }
 
@@ -139,11 +140,5 @@ enum BodyMeasurementDetail {
     guard let date = measurement.measuredAtDate else { return nil }
     let components = calendar.dateComponents([.hour, .minute], from: date)
     return (components.hour ?? 0) * 60 + (components.minute ?? 0)
-  }
-
-  /// 両方そろっているときだけ組にする。片方でも欠けていれば差は出せない
-  private static func zip2(_ lhs: Double?, _ rhs: Double?) -> (Double, Double)? {
-    guard let lhs, let rhs else { return nil }
-    return (lhs, rhs)
   }
 }

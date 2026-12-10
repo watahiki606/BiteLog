@@ -1,7 +1,7 @@
 import useSWR from 'swr';
 import { createClient } from '@/lib/api';
 
-/** API の /body-measurements が返す体組成計測データ（CSV全17列）。 */
+/** API の /body-measurements が返す体組成計測データ（CSV全17列と、ヘルスケア経由の除脂肪量）。 */
 export interface BodyMeasurement {
   id: string;
   sourceDate: string | null;
@@ -21,6 +21,7 @@ export interface BodyMeasurement {
   boneMassKg: number | null;
   bodyWaterPercent: number | null;
   pageUrl: string | null;
+  leanBodyMassKg: number | null;
 }
 
 async function fetchBodyMeasurements(): Promise<BodyMeasurement[]> {

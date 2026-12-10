@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// 体組成の9項目。体重計が測って返すものと同じ並び。
+/// 体組成の10項目。体重計が測って返す9項目に、ヘルスケア経由の除脂肪量を足した並び。
 ///
 /// 合計に意味が無い値ばかりなので、集計はいつも平均。
 /// 測っていない日は `nil` のままにする。0 で埋めると体重が 0 の日ができる。
@@ -15,6 +15,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
   case metabolicAge
   case boneMassKg
   case bodyWaterPercent
+  case leanBodyMassKg
 
   var id: String { rawValue }
 
@@ -29,12 +30,13 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return NSLocalizedString("Metabolic Age", comment: "Body metric")
     case .boneMassKg: return NSLocalizedString("Bone Mass", comment: "Body metric")
     case .bodyWaterPercent: return NSLocalizedString("Body Water", comment: "Body metric")
+    case .leanBodyMassKg: return NSLocalizedString("Lean Body Mass", comment: "Body metric")
     }
   }
 
   var unit: String {
     switch self {
-    case .weightKg, .muscleMassKg, .boneMassKg: return "kg"
+    case .weightKg, .muscleMassKg, .boneMassKg, .leanBodyMassKg: return "kg"
     case .bodyFatPercent, .bodyWaterPercent: return "%"
     case .basalMetabolismKcal: return "kcal"
     case .metabolicAge: return NSLocalizedString("Unit.Years", comment: "Age unit")
@@ -57,6 +59,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return "hourglass"
     case .boneMassKg: return "figure.arms.open"
     case .bodyWaterPercent: return "humidity.fill"
+    case .leanBodyMassKg: return "figure.strengthtraining.traditional"
     }
   }
 
@@ -65,7 +68,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     switch self {
     case .basalMetabolismKcal, .metabolicAge: return 0
     case .weightKg, .muscleMassKg, .boneMassKg, .bodyFatPercent, .bodyWaterPercent,
-      .visceralFatLevel:
+      .visceralFatLevel, .leanBodyMassKg:
       return 1
     case .muscleScore: return 0
     }
@@ -81,7 +84,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
   /// 向きを持たせない。筋肉量のように明らかに増えてほしいものだけを持つ。
   var increaseIsGood: Bool? {
     switch self {
-    case .muscleMassKg, .muscleScore, .bodyWaterPercent: return true
+    case .muscleMassKg, .muscleScore, .bodyWaterPercent, .leanBodyMassKg: return true
     case .bodyFatPercent, .visceralFatLevel, .metabolicAge: return false
     case .weightKg, .basalMetabolismKcal, .boneMassKg: return nil
     }
@@ -119,6 +122,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return measurement.metabolicAge.map(Double.init)
     case .boneMassKg: return measurement.boneMassKg
     case .bodyWaterPercent: return measurement.bodyWaterPercent
+    case .leanBodyMassKg: return measurement.leanBodyMassKg
     }
   }
 }
@@ -216,15 +220,6 @@ enum BodyCorrelation {
     }
   }
 
-  /// 体組成を1件でも持っているか。
-  ///
-  /// 持っていない人に折れ線の選択肢を出さない。
-  static func hasBodyData(_ measurements: [BodyMeasurementDTO]) -> Bool {
-    measurements.contains { measurement in
-      BodyMetric.allCases.contains { $0.value(of: measurement) != nil }
-    }
-  }
-
   /// 折れ線の系列。
   ///
   /// `from` から `to` までを1日も飛ばさずに並べる。測っていない日は `nil`。
@@ -279,8 +274,6 @@ enum BodyCorrelation {
     /// 最後に測った日の代表値 − 最初に測った日の代表値。
     /// 測った日が1日だけなら比べる相手が無いので出せない
     let change: Double?
-    /// 期間内にその項目を測った日数
-    let measuredDays: Int
 
     var id: String { metric.rawValue }
   }
@@ -288,18 +281,24 @@ enum BodyCorrelation {
   /// 日をまたいだ差は、日ごとの代表どうしで比べる。
   ///
   /// 朝の値と夜の値を引き算しても、食事の影響しか出てこない。
+  ///
+  /// 比べるのは期間の中で最初に測った日と最後に測った日。その両方に値がある項目だけを返す。
+  /// 項目ごとに測った日を探すと、途中から測らなくなった項目が、測っていた間の差を
+  /// この期間の変化として出してしまう。
   static func deltas(_ measurements: [BodyMeasurementDTO], pick: DailyPick) -> [Delta] {
     let byDay = BodyMeasurementDTO.byDay(measurements)
     let days = byDay.keys.sorted()
+    guard let firstDay = days.first, let lastDay = days.last else { return [] }
 
-    return BodyMetric.allCases.map { metric in
-      let representatives = days.compactMap { day -> Double? in
+    return BodyMetric.allCases.compactMap { metric in
+      func representative(_ day: String) -> Double? {
         pick.apply((byDay[day] ?? []).compactMap { metric.value(of: $0) })
       }
+      guard let first = representative(firstDay), let last = representative(lastDay) else {
+        return nil
+      }
       // 1日分しか無ければ比べる相手が無い。0 と書くと「変わらなかった」になる
-      let change =
-        representatives.count > 1 ? representatives.last! - representatives[0] : nil
-      return Delta(metric: metric, change: change, measuredDays: representatives.count)
+      return Delta(metric: metric, change: firstDay == lastDay ? nil : last - first)
     }
   }
 

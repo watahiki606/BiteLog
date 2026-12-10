@@ -292,38 +292,11 @@
 // AI analysis candidates
 "Pick one to log it without adding a new food. The ones you eat often then rise to the top of search." = "Pick one to log it without adding a new food. The ones you eat often then rise to the top of search.";
 
-// Importing from the body composition scale
-"Import from Scale" = "Import from Scale";
-"Connect to Scale" = "Connect to Scale";
-"Stop" = "Stop";
-"Received Measurements" = "Received Measurements";
-"Step on the scale after the connection starts." = "Step on the scale after the connection starts.";
-"Not connected" = "Not connected";
-"Looking for the scale" = "Looking for the scale";
-"Connecting" = "Connecting";
-"Preparing" = "Preparing";
-"Step on the scale" = "Step on the scale";
-"Receiving measurements" = "Receiving measurements";
-"Done. %d saved, %d already stored" = "Done. %d saved, %d already stored";
-"Could not finish" = "Could not finish";
-"A measurement without a timestamp was skipped" = "A measurement without a timestamp was skipped";
-
 // The body composition card on the Log screen
 "Body Composition" = "Body Composition";
 "Not measured today" = "Not measured today";
-"Measure" = "Measure";
 "Weight" = "Weight";
 "Body Fat" = "Body Fat";
-"Scale Setup" = "Scale Setup";
-"Measure again" = "Measure again";
-"Register" = "Register";
-"Register Again" = "Register Again";
-"Registration" = "Registration";
-"Turn the scale off." = "Turn the scale off.";
-"Hold the communication button for 3 seconds or more." = "Hold the communication button for 3 seconds or more.";
-"Tap Register, then step on the scale once it is registered." = "Tap Register, then step on the scale once it is registered.";
-"Registered. Use Measure on the Log screen from now on." = "Registered. Use Measure on the Log screen from now on.";
-"The scale remembers only one app. Registering here disconnects the app it was registered with before. To switch back, register the scale again in that app." = "The scale remembers only one app. Registering here disconnects the app it was registered with before. To switch back, register the scale again in that app.";
 
 // The body composition screen
 "Muscle Mass" = "Muscle Mass";
@@ -333,6 +306,7 @@
 "Metabolic Age" = "Metabolic Age";
 "Bone Mass" = "Bone Mass";
 "Body Water" = "Body Water";
+"Lean Body Mass" = "Lean Body Mass";
 "Unit.Years" = "yr";
 "Change over this period" = "Change over this period";
 "Date" = "Date";
@@ -342,54 +316,29 @@
 "Day average" = "Day average";
 "Last of day" = "Last of day";
 
-// The body composition card, for people who step on the scale several times a day
+// The body composition card, for people who measure several times a day
 "%d measurements" = "%d measurements";
 "Last measured %d days ago" = "Last measured %d days ago";
+"Measurements from InBody will appear here." = "Measurements from InBody will appear here.";
 
 // The single-measurement screen
 "Other measurements" = "Other measurements";
 "Compared with %@" = "Changes since %@";
 "Changes appear once you have a measurement from an earlier day." = "Changes appear once you have a measurement from an earlier day.";
-"Step on again to see the next result" = "Step on again to see the next result";
 "Delete Measurement" = "Delete Measurement";
 "Delete this measurement?" = "Delete this measurement?";
-"The scale keeps its own copy, so it may come back the next time you connect." = "The scale keeps its own copy, so it may come back the next time you connect.";
 
 // The body composition line overlaid on the statistics chart
 "No overlay" = "No overlay";
 
-// 体組成計の個人データ
-"Personal Data" = "Personal Data";
-"Nickname" = "Nickname";
-"Shown on the scale. Up to %d letters or digits." = "Shown on the scale. Up to %d letters or digits.";
+// About me
 "Date of Birth" = "Date of Birth";
-"Height" = "Height";
 "Sex" = "Sex";
-"Body Type" = "Body Type";
-"Choose Athlete only if you are 18 or older and train 12 hours or more a week." = "Choose Athlete only if you are 18 or older and train 12 hours or more a week.";
-"Clothes and Phone" = "Clothes and Phone";
-"Region" = "Region";
-"The weight of clothes and phone is subtracted from your weight. The region corrects for gravity." = "The weight of clothes and phone is subtracted from your weight. The region corrects for gravity.";
-"Hokkaido" = "Hokkaido";
-"Tohoku" = "Tohoku";
-"Kanto, Chubu, Kinki, Chugoku, Shikoku" = "Kanto, Chubu, Kinki, Chugoku, Shikoku";
-"Kyushu" = "Kyushu";
-"Okinawa" = "Okinawa";
-"Region %d" = "Region %d";
 "Male" = "Male";
 "Female" = "Female";
-"Standard" = "Standard";
-"Athlete" = "Athlete";
-"Height, date of birth, and other values the scale uses for its calculations." = "Height, date of birth, and other values the scale uses for its calculations.";
-"Personal Key" = "Personal Key";
-"Body fat and other results are calculated from these values. They are sent to the scale when you register and each time you measure." = "Body fat and other results are calculated from these values. They are sent to the scale when you register and each time you measure.";
-"These values will be sent to the scale the next time you measure." = "These values will be sent to the scale the next time you measure.";
 "Choose" = "Choose";
 "Not Set" = "Not Set";
-"Not Entered" = "Not Entered";
-"Entered" = "Entered";
-"The scale keeps data for up to 4 people. Choose a number no one else in your family uses." = "The scale keeps data for up to 4 people. Choose a number no one else in your family uses.";
-"Enter your personal data first." = "Enter your personal data first.";
+"Kept only on this iPhone. Used to set the recommended amounts of vitamins and minerals from your age and sex." = "Kept only on this iPhone. Used to set the recommended amounts of vitamins and minerals from your age and sex.";
 
 /* Week strip */
 "Previous week" = "Previous week";
@@ -400,24 +349,14 @@
 "Profile" = "Profile";
 "About Me" = "About Me";
 "Goals" = "Goals";
-"Devices" = "Devices";
-"Body Composition Scale" = "Body Composition Scale";
-"Registered" = "Registered";
-"Not Registered" = "Not Registered";
-"Scale Settings" = "Scale Settings";
 "%d years old" = "%d years old";
-"Enter About Me and Scale Settings first." = "Enter About Me and Scale Settings first.";
-"Kept only on this iPhone. If you use a body composition scale, these values are used for its calculations." = "Kept only on this iPhone. If you use a body composition scale, these values are used for its calculations.";
-"Sent to the scale when you register and each time you measure." = "Sent to the scale when you register and each time you measure.";
-"Enter your date of birth and height" = "Enter your date of birth and height";
+"Enter your date of birth and sex" = "Enter your date of birth and sex";
+"Connections" = "Connections";
 
 /* Statistics */
 "Metric" = "Metric";
 "Goal %@ kcal · On target %d of %d days" = "Goal %@ kcal · On target %d of %d days";
 "Nutrients per Day" = "Nutrients per Day";
-
-// The VoiceOver action on the Log screen add button that does what a long press does
-"Measure Weight" = "Measure Weight";
 
 /* 同じ名前と単位の食品が登録済み */
 "The same data is already registered." = "The same data is already registered.";
@@ -485,10 +424,12 @@
 "NutrientInfo.Source.HFNet" = "NIHN Safety and Effectiveness Information on Health Foods: %@";
 "Shows what this nutrient does" = "Shows what this nutrient does";
 
-// 測っている間の段階
-"Please wait a moment" = "Please wait a moment";
-"We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off" = "We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off.";
-"Stay on the scale until it finishes" = "Stay on the scale until it finishes.";
-"You can step off now" = "You can step off now";
-"Measurement complete. Your result will appear shortly" = "Measurement complete. Your result will appear shortly.";
-"Could not measure" = "Could not measure";
+// Importing from Health
+"Health" = "Health";
+"On" = "On";
+"Off" = "Off";
+"Health.Description" = "Reads the weight, body fat and lean body mass that InBody recorded in Health and saves them to BiteLog. BiteLog never writes to Health.";
+"Import from Health" = "Import from Health";
+"Importing..." = "Importing...";
+"Imported %d measurements" = "Imported %d measurements";
+"Health.NothingFound" = "No body measurements were found to import. Check in the Health settings that BiteLog is allowed to read. Only values recorded by InBody are imported.";

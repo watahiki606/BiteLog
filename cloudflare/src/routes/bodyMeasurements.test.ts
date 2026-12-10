@@ -65,6 +65,22 @@ describe('POST /api/body-measurements (手動追加)', () => {
     expect(body.id).toBeTruthy();
   });
 
+  it('除脂肪量は筋肉量とは別の値として保存され、一覧で返る', async () => {
+    const res = await authedFetch('user-a', '/api/body-measurements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ measuredAt: '2025-01-01T00:04:00.000Z', weightKg: 60, leanBodyMassKg: 48.5 }),
+    });
+    expect(res.status).toBe(201);
+    const created = await res.json<{ leanBodyMassKg: number; muscleMassKg: number | null }>();
+    expect(created.leanBodyMassKg).toBe(48.5);
+    expect(created.muscleMassKg).toBeNull();
+
+    const list = await authedFetch('user-a', '/api/body-measurements');
+    const { items } = await list.json<{ items: { leanBodyMassKg: number | null }[] }>();
+    expect(items[0].leanBodyMassKg).toBe(48.5);
+  });
+
   it('同一 measuredAt の重複は 409', async () => {
     const payload = JSON.stringify({ measuredAt: '2025-01-01T00:04:00.000Z', weightKg: 50 });
     await authedFetch('user-a', '/api/body-measurements', {

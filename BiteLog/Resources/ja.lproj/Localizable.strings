@@ -301,38 +301,11 @@
 // 写真解析の候補
 "Pick one to log it without adding a new food. The ones you eat often then rise to the top of search." = "選ぶと新しい食品を作らずに記録できます。よく食べるものほど検索の上に出るようになります。";
 
-// 体組成計からの取り込み
-"Import from Scale" = "体組成計から取り込む";
-"Connect to Scale" = "体組成計につなぐ";
-"Stop" = "やめる";
-"Received Measurements" = "受け取った測定";
-"Step on the scale after the connection starts." = "つながったら体組成計に乗ってください。";
-"Not connected" = "つないでいません";
-"Looking for the scale" = "体組成計を探しています";
-"Connecting" = "接続しています";
-"Preparing" = "準備しています";
-"Step on the scale" = "体組成計に乗ってください";
-"Receiving measurements" = "測定を受け取っています";
-"Done. %d saved, %d already stored" = "完了。%d件を保存、%d件は登録済み";
-"Could not finish" = "最後まで進みませんでした";
-"A measurement without a timestamp was skipped" = "計測時刻の無い測定を1件とばしました";
-
 // 記録の画面の体組成カード
 "Body Composition" = "体組成";
 "Not measured today" = "まだ測っていません";
-"Measure" = "測る";
 "Weight" = "体重";
 "Body Fat" = "体脂肪率";
-"Scale Setup" = "体組成計の登録と確認";
-"Measure again" = "もう一度測る";
-"Register" = "登録する";
-"Register Again" = "登録し直す";
-"Registration" = "登録";
-"Turn the scale off." = "体組成計の電源を切った状態にします。";
-"Hold the communication button for 3 seconds or more." = "通信ボタンを3秒以上長押しします。";
-"Tap Register, then step on the scale once it is registered." = "「登録する」を押し、登録が済んだら体組成計に乗ります。";
-"Registered. Use Measure on the Log screen from now on." = "登録済みです。ふだんは記録の画面の「測る」から測れます。";
-"The scale remembers only one app. Registering here disconnects the app it was registered with before. To switch back, register the scale again in that app." = "体組成計が覚えられるアプリは1つだけです。ここで登録すると、それまで登録していたアプリとのつながりは外れます。戻すときは、そのアプリで体組成計を登録し直してください。";
 
 // 体組成を見る画面
 "Muscle Mass" = "筋肉量";
@@ -342,63 +315,39 @@
 "Metabolic Age" = "体内年齢";
 "Bone Mass" = "推定骨量";
 "Body Water" = "体水分率";
+"Lean Body Mass" = "除脂肪量";
 "Unit.Years" = "歳";
 "Change over this period" = "この期間の変化";
 "Date" = "日付";
 
-// 同じ日に何度も乗ったときの代表の選び方
+// 同じ日に何度も測ったときの代表の選び方
 "First of day" = "朝いちばん";
 "Day average" = "その日の平均";
 "Last of day" = "その日の最後";
 
-// 記録の画面の体組成カード（同じ日に何度も乗る前提）
+// 記録の画面の体組成カード（同じ日に何度も測る前提）
 "%d measurements" = "%d回";
 "Last measured %d days ago" = "前回は%d日前";
+"Measurements from InBody will appear here." = "InBody で測ると、ここに表示されます。";
 
 // 測定1件の画面
 "Other measurements" = "そのほかの項目";
 "Compared with %@" = "%@の測定と比べた変化";
 "Changes appear once you have a measurement from an earlier day." = "前の日に測った回があると、ここに変化が出ます。";
-"Step on again to see the next result" = "続けて乗ると、次の結果に切り替わります";
 "Delete Measurement" = "この測定を削除";
 "Delete this measurement?" = "この測定を削除しますか？";
-"The scale keeps its own copy, so it may come back the next time you connect." = "体組成計にも同じ測定が残っているので、次につないだときに戻ってくることがあります。";
 
 // 統計のグラフに重ねる体組成
 "No overlay" = "体組成なし";
 
-// 体組成計の個人データ
-"Personal Data" = "個人データ";
-"Nickname" = "ニックネーム";
-"Shown on the scale. Up to %d letters or digits." = "体組成計の画面に出ます。英数字%d文字まで。";
+// 自分についての情報
 "Date of Birth" = "生年月日";
-"Height" = "身長";
 "Sex" = "性別";
-"Body Type" = "体型";
-"Choose Athlete only if you are 18 or older and train 12 hours or more a week." = "アスリートは、18才以上で1週間に12時間以上トレーニングしている人が選びます。";
-"Clothes and Phone" = "着衣やスマホの重さ";
-"Region" = "地域";
-"The weight of clothes and phone is subtracted from your weight. The region corrects for gravity." = "着衣やスマホの重さは、体重から差し引かれます。地域は、重力による誤差の補正に使います。";
-"Hokkaido" = "北海道";
-"Tohoku" = "東北";
-"Kanto, Chubu, Kinki, Chugoku, Shikoku" = "関東・中部・近畿・中国・四国";
-"Kyushu" = "九州";
-"Okinawa" = "沖縄";
-"Region %d" = "地域 %d";
 "Male" = "男性";
 "Female" = "女性";
-"Standard" = "標準";
-"Athlete" = "アスリート";
-"Height, date of birth, and other values the scale uses for its calculations." = "身長や生年月日など、体組成計が計算に使う値です。";
-"Personal Key" = "個人キー";
-"Body fat and other results are calculated from these values. They are sent to the scale when you register and each time you measure." = "体脂肪率などは、体組成計がこの値を使って計算します。登録のときと、測るたびに体組成計へ送ります。";
-"These values will be sent to the scale the next time you measure." = "次に測るときから、この値で体組成計が計算します。";
 "Choose" = "選ぶ";
 "Not Set" = "未設定";
-"Not Entered" = "未入力";
-"Entered" = "入力済み";
-"The scale keeps data for up to 4 people. Choose a number no one else in your family uses." = "体組成計は4人分の個人データを持っています。家族のほかの人と重ならない番号を選んでください。";
-"Enter your personal data first." = "先に個人データを入力してください。";
+"Kept only on this iPhone. Used to set the recommended amounts of vitamins and minerals from your age and sex." = "このiPhoneの中にだけ保存します。年齢と性別から、ビタミンやミネラルの目安量を決めるのに使います。";
 
 /* 週の帯 */
 "Previous week" = "前の週";
@@ -409,24 +358,14 @@
 "Profile" = "プロフィール";
 "About Me" = "私について";
 "Goals" = "目標";
-"Devices" = "機器";
-"Body Composition Scale" = "体組成計";
-"Registered" = "登録済み";
-"Not Registered" = "未登録";
-"Scale Settings" = "体組成計の設定";
 "%d years old" = "%d歳";
-"Enter About Me and Scale Settings first." = "先に「私について」と「体組成計の設定」を入力してください。";
-"Kept only on this iPhone. If you use a body composition scale, these values are used for its calculations." = "このiPhoneの中にだけ保存します。体組成計を使う場合は、体脂肪率などの計算にこの値を使います。";
-"Sent to the scale when you register and each time you measure." = "登録するときと、測るたびに体組成計へ送ります。";
-"Enter your date of birth and height" = "生年月日と身長を入力してください";
+"Enter your date of birth and sex" = "生年月日と性別を入力してください";
+"Connections" = "連携";
 
 /* 統計 */
 "Metric" = "指標";
 "Goal %@ kcal · On target %d of %d days" = "目標 %@ kcal · 達成 %d / %d 日";
 "Nutrients per Day" = "栄養素の1日平均";
-
-// 記録の画面の左下のボタンで、長押しと同じ操作を読み上げから選ぶときの名前
-"Measure Weight" = "体重を測る";
 
 /* 訳が無く、日本語でも英語のまま出ていた文言 */
 // 食品の手入力と詳細
@@ -511,10 +450,12 @@
 "NutrientInfo.Source.HFNet" = "国立健康・栄養研究所「健康食品」の安全性・有効性情報「%@」";
 "Shows what this nutrient does" = "栄養素の説明を開きます";
 
-// 測っている間の段階
-"Please wait a moment" = "少しお待ちください";
-"We'll let you know here when to step on. If nothing changes for a while, press the scale's communication button while it is off" = "乗れるようになったら、ここでお知らせします。しばらく変わらないときは、電源が切れた状態で体組成計の通信ボタンを押してください";
-"Stay on the scale until it finishes" = "測り終わるまで、乗ったままお待ちください";
-"You can step off now" = "降りてかまいません";
-"Measurement complete. Your result will appear shortly" = "測り終わりました。このあと結果が出ます";
-"Could not measure" = "測れませんでした";
+// ヘルスケアからの取り込み
+"Health" = "ヘルスケア";
+"On" = "オン";
+"Off" = "オフ";
+"Health.Description" = "InBody が記録した体重、体脂肪率、除脂肪量をヘルスケアから読み込み、BiteLog に保存します。ヘルスケアには何も書き込みません。";
+"Import from Health" = "ヘルスケアから取り込む";
+"Importing..." = "取り込んでいます";
+"Imported %d measurements" = "%d件を取り込みました";
+"Health.NothingFound" = "取り込める体組成がありませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。取り込むのは InBody が記録した値だけです。";

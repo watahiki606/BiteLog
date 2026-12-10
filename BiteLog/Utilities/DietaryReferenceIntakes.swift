@@ -66,7 +66,7 @@ struct DietaryReferenceIntakes {
   }()
 
   /// 目標量。その性別と年齢に目標量が無ければ nil
-  func goal(for nutrient: NutrientID, sex: TanitaProfile.Sex, age: Int) -> Goal? {
+  func goal(for nutrient: NutrientID, sex: PersonalProfile.Sex, age: Int) -> Goal? {
     guard let entry = entries.first(where: { $0.nutrient == nutrient }),
       let band = Self.band(entry.bands, sex: sex, age: age)
     else { return nil }
@@ -100,7 +100,7 @@ struct DietaryReferenceIntakes {
     return intakes.goals(for: profile)
   }
 
-  private static func band(_ bands: [File.Entry.Band], sex: TanitaProfile.Sex, age: Int) -> File.Entry.Band? {
+  private static func band(_ bands: [File.Entry.Band], sex: PersonalProfile.Sex, age: Int) -> File.Entry.Band? {
     let sexName = sex == .male ? "male" : "female"
     return bands.first { $0.sex == sexName && age >= $0.minAge && age <= ($0.maxAge ?? Int.max) }
   }

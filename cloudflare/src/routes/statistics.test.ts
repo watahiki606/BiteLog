@@ -122,6 +122,19 @@ describe('GET /api/statistics/daily', () => {
     expect(items[0].bodyFatPercent).toBe(21.0);
   });
 
+  it('除脂肪量も同日の平均で返る', async () => {
+    await env.DB.batch([
+      insertBody('b1', 'user-a', '2025-01-05T08:00:00.000Z', 50.0),
+      insertBody('b2', 'user-a', '2025-01-05T20:00:00.000Z', 52.0),
+      env.DB.prepare('UPDATE body_measurements SET lean_body_mass_kg = ? WHERE id = ?').bind(40.0, 'b1'),
+      env.DB.prepare('UPDATE body_measurements SET lean_body_mass_kg = ? WHERE id = ?').bind(42.0, 'b2'),
+    ]);
+    const res = await authedFetch('user-a', '/api/statistics/daily?from=2025-01-01&to=2025-01-31');
+    const { items } = await res.json<{ items: { leanBodyMassKg: number | null; muscleMassKg: number | null }[] }>();
+    expect(items[0].leanBodyMassKg).toBe(41.0);
+    expect(items[0].muscleMassKg).toBeNull();
+  });
+
   it('期間外のデータは含まれず、他ユーザーのデータも混ざらない', async () => {
     await env.DB.batch([
       insertBody('b1', 'user-a', '2024-12-31T09:00:00.000Z', 49.0),

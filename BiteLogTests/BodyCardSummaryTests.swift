@@ -23,7 +23,7 @@ struct BodyCardSummaryTests {
       id: "\(day)T\(time)", sourceDate: day, measuredAt: "\(day)T\(time):00.000Z",
       weightKg: weight, bodyFatPercent: bodyFat, muscleMassKg: nil, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
   }
 
   private static func make(
@@ -110,19 +110,19 @@ struct BodyCardSummaryTests {
   }
 }
 
-/// 測定1件を開いたときに並べる9項目。
+/// 測定1件を開いたときに並べる項目。
 struct BodyMeasurementDetailTests {
 
   private static func measurement(
     weight: Double? = nil, bodyFat: Double? = nil, muscle: Double? = nil,
-    metabolicAge: Int? = nil
+    metabolicAge: Int? = nil, leanBodyMass: Double? = nil
   ) -> BodyMeasurementDTO {
     BodyMeasurementDTO(
       id: UUID().uuidString, sourceDate: "2026-02-15",
       measuredAt: "2026-02-15T07:00:00.000Z", weightKg: weight, bodyFatPercent: bodyFat,
       muscleMassKg: muscle, muscleScore: nil, visceralFatLevel: nil,
       basalMetabolismKcal: nil, metabolicAge: metabolicAge, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: leanBodyMass)
   }
 
   private static func row(
@@ -131,10 +131,27 @@ struct BodyMeasurementDetailTests {
     rows.first { $0.metric == metric }
   }
 
-  @Test func どの項目も同じ並びで返す() {
-    let rows = BodyMeasurementDetail.rows(for: Self.measurement(), reference: nil)
+  @Test func 値のある項目だけを決まった並びで返す() {
+    let rows = BodyMeasurementDetail.rows(
+      for: Self.measurement(weight: 60.2, bodyFat: 18.0, metabolicAge: 34), reference: nil)
 
-    #expect(rows.map(\.metric) == BodyMetric.allCases)
+    #expect(rows.map(\.metric) == [.weightKg, .bodyFatPercent, .metabolicAge])
+  }
+
+  @Test func InBodyの回にはTANITAだけの項目を出さない() {
+    let rows = BodyMeasurementDetail.rows(
+      for: Self.measurement(weight: 61.2, bodyFat: 20.5, leanBodyMass: 48.7),
+      reference: Self.measurement(weight: 62.0, bodyFat: 21.0, muscle: 46.0))
+
+    #expect(rows.map(\.metric) == [.weightKg, .bodyFatPercent, .leanBodyMassKg])
+  }
+
+  @Test func TANITAの過去の回では値のある項目をすべて出す() {
+    let rows = BodyMeasurementDetail.rows(
+      for: Self.measurement(weight: 62.0, bodyFat: 21.0, muscle: 46.0, metabolicAge: 35),
+      reference: nil)
+
+    #expect(rows.map(\.metric) == [.weightKg, .bodyFatPercent, .muscleMassKg, .metabolicAge])
   }
 
   @Test func 比べる相手との差を出す() {
@@ -162,14 +179,22 @@ struct BodyMeasurementDetailTests {
     #expect(Self.row(rows, .bodyFatPercent)?.change == nil)
   }
 
-  @Test func 取れなかった項目は値も差も出さない() {
+  @Test func 比べる相手にしか無い項目は出さない() {
     let rows = BodyMeasurementDetail.rows(
       for: Self.measurement(weight: 60.2),
       reference: Self.measurement(weight: 61.5, muscle: 47.0))
 
-    // 0 と書くと測れたことになる
-    #expect(Self.row(rows, .muscleMassKg)?.value == nil)
-    #expect(Self.row(rows, .muscleMassKg)?.change == nil)
+    #expect(Self.row(rows, .muscleMassKg) == nil)
+  }
+
+  @Test func 除脂肪量は筋肉量とは別の項目として値も差も出す() {
+    let rows = BodyMeasurementDetail.rows(
+      for: Self.measurement(weight: 60.2, leanBodyMass: 47.5),
+      reference: Self.measurement(weight: 61.5, muscle: 50.0, leanBodyMass: 48.0))
+
+    #expect(Self.row(rows, .leanBodyMassKg)?.value == 47.5)
+    #expect(Self.row(rows, .leanBodyMassKg)?.change == -0.5)
+    #expect(Self.row(rows, .muscleMassKg) == nil)
   }
 
   @Test func 整数で持っている項目も差を出せる() {
@@ -207,7 +232,7 @@ struct BodyMeasurementReferenceTests {
       id: "\(day)T\(time)", sourceDate: day, measuredAt: formatter.string(from: date),
       weightKg: weight, bodyFatPercent: nil, muscleMassKg: nil, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
   }
 
   private static func reference(

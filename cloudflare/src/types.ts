@@ -74,6 +74,7 @@ export type BodyMeasurementRow = {
   bone_mass_kg: number | null;
   body_water_percent: number | null;
   page_url: string | null;
+  lean_body_mass_kg: number | null;
 };
 
 export function bodyMeasurementToResponse(row: BodyMeasurementRow) {
@@ -96,6 +97,7 @@ export function bodyMeasurementToResponse(row: BodyMeasurementRow) {
     boneMassKg: row.bone_mass_kg,
     bodyWaterPercent: row.body_water_percent,
     pageUrl: row.page_url,
+    leanBodyMassKg: row.lean_body_mass_kg,
   };
 }
 

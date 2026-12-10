@@ -1,13 +1,11 @@
-Body composition scale
+Health integration
 
-BiteLog can receive weight and body composition from a TANITA RD-902 Bluetooth scale. The feature is optional. Every other part of the app works without the scale, and nothing related to the scale appears on the log screen until a scale has been registered.
+BiteLog can import weight, body fat percentage, and lean body mass from Apple Health. Only values written by the InBody app are imported. The feature is optional and off by default. Every other part of the app works without it.
 
-Where to find it: Settings > Data Management > Scale Setup.
+Where to find it: Profile tab > Health.
 
-- Personal Data: height, sex, and birth date entered in BiteLog. The scale needs these to calculate body composition.
-- Registration: pairs the scale with BiteLog over Bluetooth.
-- After registration, stepping on the scale shows the measurement on that day's log screen.
+- Turning it on shows the iOS Health permission sheet. BiteLog only reads from Health. It never writes to Health.
+- After InBody records a measurement in Health, opening BiteLog imports it and shows it in the Body Composition card on the Log screen.
+- With the import turned on and no measurement yet, the card shows "Measurements from InBody will appear here."
 
-Bluetooth is used only to talk to the scale. Body composition values are calculated by the scale itself; BiteLog only receives and displays them.
-
-Without the scale, searching ends with a "scale not found" message. A video of the full flow on a real device is available on request.
+Imported values are stored in the user's BiteLog account only. They are not used for advertising and are not shared with third parties.

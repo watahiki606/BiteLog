@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS user_food_stats (
 CREATE INDEX IF NOT EXISTS idx_user_food_stats_usage
   ON user_food_stats(user_id, usage_count DESC, last_used_date DESC);
 
--- body_measurements: ユーザーごとの体組成計測データ（HealthPlanet由来のCSV全17列）
+-- body_measurements: ユーザーごとの体組成計測データ（HealthPlanet由来のCSV全17列と、ヘルスケア経由の除脂肪量）
 -- measured_at（計測のISOタイムスタンプ）を自然キーとし、再インポート時の重複を防ぐ
 CREATE TABLE IF NOT EXISTS body_measurements (
   id TEXT PRIMARY KEY,
@@ -175,6 +175,7 @@ CREATE TABLE IF NOT EXISTS body_measurements (
   bone_mass_kg REAL,
   body_water_percent REAL,
   page_url TEXT,
+  lean_body_mass_kg REAL,
   UNIQUE(user_id, measured_at)
 );
 
