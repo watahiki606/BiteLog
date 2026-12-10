@@ -79,7 +79,7 @@ struct BodyCompositionModelTests {
           muscleMassKg: dto.muscleMassKg, muscleScore: dto.muscleScore,
           visceralFatLevel: dto.visceralFatLevel, basalMetabolismKcal: dto.basalMetabolismKcal,
           metabolicAge: dto.metabolicAge, boneMassKg: dto.boneMassKg,
-          bodyWaterPercent: dto.bodyWaterPercent))
+          bodyWaterPercent: dto.bodyWaterPercent, leanBodyMassKg: dto.leanBodyMassKg))
     }
 
     var deleted: [String] = []
@@ -110,7 +110,7 @@ struct BodyCompositionModelTests {
       id: "\(day)T\(time)", sourceDate: day, measuredAt: "\(day)T\(time):00.000Z",
       weightKg: weight, bodyFatPercent: 20, muscleMassKg: nil, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
   }
 
   private static func defaults(paired: Bool) -> UserDefaults {
@@ -491,12 +491,12 @@ struct BodyCompositionModelTests {
       id: "morning", sourceDate: "2026-01-01", measuredAt: "2025-12-31T22:20:00.000Z",
       weightKg: 61.6, bodyFatPercent: 20, muscleMassKg: nil, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
     let night = BodyMeasurementDTO(
       id: "night", sourceDate: "2026-01-01", measuredAt: "2026-01-01T13:00:00.000Z",
       weightKg: 62.4, bodyFatPercent: 20, muscleMassKg: nil, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
     let store = FakeStore(stored: [morning, night])
     let model = Self.model(scale: scale, store: store, paired: true)
     await Self.appear(model)

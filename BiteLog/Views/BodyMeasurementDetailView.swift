@@ -3,8 +3,8 @@ import SwiftUI
 /// 測定1件の中身。測り終えたときに開くのもこの画面。
 ///
 /// 乗り終えた人がまず知りたいのは体重と、前より増えたか減ったか。体重を大きく出し、
-/// 体脂肪率と筋肉量をその下に添える。残りの6項目は小さなカードに並べる。
-/// 9項目を同じ大きさの表にすると、どこを見ればいいかが分からない。
+/// 体脂肪率と筋肉量か除脂肪量をその下に添える。残りの項目は小さなカードに並べる。
+/// すべてを同じ大きさの表にすると、どこを見ればいいかが分からない。
 ///
 /// 差はカードには置かずここに置く。並んだ数字の横に差があると、
 /// 1日の上下を変化として読んでしまう。1件を開いて見にきた人には出してよい。
@@ -78,8 +78,11 @@ struct BodyMeasurementDetailContent: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  /// 体重の下に添える2項目。カードに出しているのと同じ並び
-  private static let secondaryMetrics: [BodyMetric] = [.bodyFatPercent, .muscleMassKg]
+  /// 体重の下に添える項目。カードに出しているのと同じ並び。
+  /// 測った機器が返さなかった項目は出さない
+  private static let secondaryMetrics: [BodyMetric] = [
+    .bodyFatPercent, .muscleMassKg, .leanBodyMassKg,
+  ]
 
   private var rows: [BodyMeasurementDetail.Row] {
     BodyMeasurementDetail.rows(for: measurement, reference: reference)
@@ -135,7 +138,7 @@ struct BodyMeasurementDetailContent: View {
 
       Divider()
 
-      // 大きな文字では2つを横に並べると数値が切れる
+      // 大きな文字では横に並べると数値が切れる
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 16) { secondaryValues }
       } else {
@@ -154,7 +157,7 @@ struct BodyMeasurementDetailContent: View {
   @ViewBuilder
   private var secondaryValues: some View {
     ForEach(Self.secondaryMetrics) { metric in
-      if let row = row(metric) {
+      if let row = row(metric), row.value != nil {
         BodyMetricSummaryValue(row: row)
       }
     }

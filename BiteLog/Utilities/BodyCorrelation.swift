@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// 体組成の9項目。体重計が測って返すものと同じ並び。
+/// 体組成の10項目。体重計が測って返す9項目に、ヘルスケア経由の除脂肪量を足した並び。
 ///
 /// 合計に意味が無い値ばかりなので、集計はいつも平均。
 /// 測っていない日は `nil` のままにする。0 で埋めると体重が 0 の日ができる。
@@ -15,6 +15,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
   case metabolicAge
   case boneMassKg
   case bodyWaterPercent
+  case leanBodyMassKg
 
   var id: String { rawValue }
 
@@ -29,12 +30,13 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return NSLocalizedString("Metabolic Age", comment: "Body metric")
     case .boneMassKg: return NSLocalizedString("Bone Mass", comment: "Body metric")
     case .bodyWaterPercent: return NSLocalizedString("Body Water", comment: "Body metric")
+    case .leanBodyMassKg: return NSLocalizedString("Lean Body Mass", comment: "Body metric")
     }
   }
 
   var unit: String {
     switch self {
-    case .weightKg, .muscleMassKg, .boneMassKg: return "kg"
+    case .weightKg, .muscleMassKg, .boneMassKg, .leanBodyMassKg: return "kg"
     case .bodyFatPercent, .bodyWaterPercent: return "%"
     case .basalMetabolismKcal: return "kcal"
     case .metabolicAge: return NSLocalizedString("Unit.Years", comment: "Age unit")
@@ -57,6 +59,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return "hourglass"
     case .boneMassKg: return "figure.arms.open"
     case .bodyWaterPercent: return "humidity.fill"
+    case .leanBodyMassKg: return "figure.strengthtraining.traditional"
     }
   }
 
@@ -65,7 +68,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     switch self {
     case .basalMetabolismKcal, .metabolicAge: return 0
     case .weightKg, .muscleMassKg, .boneMassKg, .bodyFatPercent, .bodyWaterPercent,
-      .visceralFatLevel:
+      .visceralFatLevel, .leanBodyMassKg:
       return 1
     case .muscleScore: return 0
     }
@@ -81,7 +84,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
   /// 向きを持たせない。筋肉量のように明らかに増えてほしいものだけを持つ。
   var increaseIsGood: Bool? {
     switch self {
-    case .muscleMassKg, .muscleScore, .bodyWaterPercent: return true
+    case .muscleMassKg, .muscleScore, .bodyWaterPercent, .leanBodyMassKg: return true
     case .bodyFatPercent, .visceralFatLevel, .metabolicAge: return false
     case .weightKg, .basalMetabolismKcal, .boneMassKg: return nil
     }
@@ -119,6 +122,7 @@ enum BodyMetric: String, CaseIterable, Identifiable {
     case .metabolicAge: return measurement.metabolicAge.map(Double.init)
     case .boneMassKg: return measurement.boneMassKg
     case .bodyWaterPercent: return measurement.bodyWaterPercent
+    case .leanBodyMassKg: return measurement.leanBodyMassKg
     }
   }
 }

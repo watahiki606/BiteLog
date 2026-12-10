@@ -40,7 +40,7 @@ struct BodyCorrelationTests {
       id: stamp, sourceDate: day, measuredAt: stamp,
       weightKg: weight, bodyFatPercent: bodyFat, muscleMassKg: muscle, muscleScore: nil,
       visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-      bodyWaterPercent: nil)
+      bodyWaterPercent: nil, leanBodyMassKg: nil)
   }
 
   private static func series(
@@ -392,7 +392,8 @@ struct BodyCorrelationTests {
     let orphan = BodyMeasurementDTO(
       id: "x", sourceDate: nil, measuredAt: "2026-01-02T03:00:00.000Z", weightKg: 60,
       bodyFatPercent: nil, muscleMassKg: nil, muscleScore: nil, visceralFatLevel: nil,
-      basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil, bodyWaterPercent: nil)
+      basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil, bodyWaterPercent: nil,
+      leanBodyMassKg: nil)
 
     #expect(BodyMeasurementDTO.byDay([orphan]).isEmpty)
   }

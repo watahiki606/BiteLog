@@ -312,7 +312,7 @@ private struct BodyGalleryView: View {
       id: "\(day)T\(time)", sourceDate: "2026-09-25", measuredAt: "\(day)T\(time):00.000Z",
       weightKg: weight, bodyFatPercent: bodyFat, muscleMassKg: muscle, muscleScore: 2,
       visceralFatLevel: 6.5, basalMetabolismKcal: 1480, metabolicAge: 34, boneMassKg: 2.7,
-      bodyWaterPercent: 57.3)
+      bodyWaterPercent: 57.3, leanBodyMassKg: nil)
   }
 
   private func group<Content: View>(
@@ -362,7 +362,7 @@ private struct BodyDetailGalleryView: View {
             id: "partial", sourceDate: "2026-09-26", measuredAt: "2026-09-26T11:40:00.000Z",
             weightKg: 63.1, bodyFatPercent: nil, muscleMassKg: nil, muscleScore: nil,
             visceralFatLevel: nil, basalMetabolismKcal: nil, metabolicAge: nil, boneMassKg: nil,
-            bodyWaterPercent: nil),
+            bodyWaterPercent: nil, leanBodyMassKg: nil),
           reference: nil)
       }
     }
@@ -377,7 +377,7 @@ private struct BodyDetailGalleryView: View {
       id: "\(day)T\(time)", sourceDate: day, measuredAt: "\(day)T\(time):00.000Z",
       weightKg: weight, bodyFatPercent: bodyFat, muscleMassKg: muscle, muscleScore: 1,
       visceralFatLevel: 7.5, basalMetabolismKcal: 1480, metabolicAge: age, boneMassKg: 2.7,
-      bodyWaterPercent: 56.2)
+      bodyWaterPercent: 56.2, leanBodyMassKg: nil)
   }
 }
 

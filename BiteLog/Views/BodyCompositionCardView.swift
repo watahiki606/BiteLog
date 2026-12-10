@@ -3,7 +3,7 @@ import SwiftUI
 /// 記録の画面の体組成カードの1行。測定1回ぶん。
 ///
 /// 体重計には同じ日に何度も乗るので、1つの数字にまとめず、乗った回数だけ行を並べる。
-/// 出すのは時刻と、毎日見る3項目だけ。残りの6項目と前の日との差は開いた先にある。
+/// 出すのは時刻と、毎日見る項目だけ。残りの項目と前の日との差は開いた先にある。
 ///
 /// 差をここに添えない。1日の上下は食事と水分で大きく振れるので、
 /// 並んだ数字の横に差を置くと、読めないものを読ませることになる。
@@ -14,9 +14,10 @@ struct BodyMeasurementRow: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  /// 毎日見る3項目。9項目すべては開いた先で出す
+  /// 毎日見る項目。すべては開いた先で出す。
+  /// 筋肉量は TANITA、除脂肪量は InBody が返す。測った機器が返さないほうは列ごと出ない
   private static let headlineMetrics: [BodyMetric] = [
-    .weightKg, .bodyFatPercent, .muscleMassKg,
+    .weightKg, .bodyFatPercent, .muscleMassKg, .leanBodyMassKg,
   ]
 
   var body: some View {
@@ -27,7 +28,7 @@ struct BodyMeasurementRow: View {
           .foregroundStyle(.secondary)
       }
 
-      // 大きな文字では3つを横に並べると数字が折り返して読めなくなる
+      // 大きな文字では横に並べると数字が折り返して読めなくなる
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 10) { values }
       } else {

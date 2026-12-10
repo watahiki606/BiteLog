@@ -342,6 +342,7 @@
 "Metabolic Age" = "体内年齢";
 "Bone Mass" = "推定骨量";
 "Body Water" = "体水分率";
+"Lean Body Mass" = "除脂肪量";
 "Unit.Years" = "歳";
 "Change over this period" = "この期間の変化";
 "Date" = "日付";

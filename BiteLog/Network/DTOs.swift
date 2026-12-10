@@ -471,7 +471,7 @@ struct AIAnalyzeResponse: Decodable {
 
 // MARK: - BodyMeasurement DTO
 
-/// 体組成計の測定1件。サーバーの17列に合わせる。
+/// 体組成の測定1件。サーバーの17列と、ヘルスケア経由の除脂肪量に合わせる。
 ///
 /// `measurementDateRaw` / `measurementTimeRaw` / `pageUrl` は HealthPlanet の
 /// ページから取り込んだときに何が表示されていたかを残す列なので、直接受信では送らない。
@@ -490,6 +490,7 @@ struct BodyMeasurementCreateDTO: Codable, Equatable {
   var metabolicAge: Int?
   var boneMassKg: Double?
   var bodyWaterPercent: Double?
+  var leanBodyMassKg: Double?
 }
 
 extension BodyMeasurementCreateDTO {
@@ -505,20 +506,25 @@ extension BodyMeasurementCreateDTO {
     return formatter
   }()
 
+  /// 秒を切り捨てた時刻。
+  ///
+  /// HealthPlanet のページから取り込む経路は分までしか持たないため、
+  /// 秒を残すと同じ測定が別の行として二重に入る。どの経路でもここで揃える
+  static func truncatedToMinute(_ date: Date) -> Date {
+    Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60)
+  }
+
+  /// サーバーの `measured_at` の形。UTC で小数秒まで書く
+  static func measuredAtString(_ date: Date) -> String {
+    measuredAtFormatter.string(from: date)
+  }
+
   /// 体重計から受け取った測定を、そのまま送れる形にする。
   /// 計測時刻が取れていない測定は、同一性を判定する手がかりが無いので送らない。
   init?(_ measurement: TanitaBodyMeasurement, timeZone: TimeZone = .current) {
     guard let measuredAt = measurement.measuredAt else { return nil }
 
-    // 秒は切り捨てる。HealthPlanet のページから取り込む経路は分までしか持たないため、
-    // 秒を残すと同じ測定が別の行として二重に入る
-    let atMinute = Date(
-      timeIntervalSince1970: (measuredAt.timeIntervalSince1970 / 60).rounded(.down) * 60)
-
-    let sourceDateFormatter = DateFormatter()
-    sourceDateFormatter.locale = Locale(identifier: "en_US_POSIX")
-    sourceDateFormatter.timeZone = timeZone
-    sourceDateFormatter.dateFormat = "yyyy-MM-dd"
+    let atMinute = Self.truncatedToMinute(measuredAt)
 
     let values: [Double?] = [
       measurement.weightKg, measurement.bodyFatPercent, measurement.muscleMassKg,
@@ -529,8 +535,8 @@ extension BodyMeasurementCreateDTO {
     ]
 
     self.init(
-      sourceDate: sourceDateFormatter.string(from: atMinute),
-      measuredAt: Self.measuredAtFormatter.string(from: atMinute),
+      sourceDate: BodyMeasurementDTO.formatDay(atMinute, timeZone: timeZone),
+      measuredAt: Self.measuredAtString(atMinute),
       measurementIndex: 0,
       itemCount: values.compactMap { $0 }.count,
       inputMethod: Self.bluetoothInputMethod,
@@ -542,7 +548,8 @@ extension BodyMeasurementCreateDTO {
       basalMetabolismKcal: measurement.basalMetabolismKcal.map(Double.init),
       metabolicAge: measurement.metabolicAge,
       boneMassKg: measurement.boneMassKg,
-      bodyWaterPercent: measurement.bodyWaterPercent
+      bodyWaterPercent: measurement.bodyWaterPercent,
+      leanBodyMassKg: nil
     )
   }
 }
@@ -567,6 +574,7 @@ struct BodyMeasurementDTO: Codable, Identifiable, Equatable {
   let metabolicAge: Int?
   let boneMassKg: Double?
   let bodyWaterPercent: Double?
+  let leanBodyMassKg: Double?
 }
 
 extension BodyMeasurementDTO {
@@ -622,6 +630,7 @@ struct DailyStatDTO: Decodable, Identifiable, Equatable {
   let metabolicAge: Double?
   let boneMassKg: Double?
   let bodyWaterPercent: Double?
+  let leanBodyMassKg: Double?
 
   var id: String { date }
 
@@ -633,7 +642,7 @@ struct DailyStatDTO: Decodable, Identifiable, Equatable {
 
   private enum CodingKeys: String, CodingKey {
     case date, weightKg, bodyFatPercent, muscleMassKg, muscleScore, visceralFatLevel
-    case basalMetabolismKcal, metabolicAge, boneMassKg, bodyWaterPercent
+    case basalMetabolismKcal, metabolicAge, boneMassKg, bodyWaterPercent, leanBodyMassKg
   }
 
   // 栄養素は日付や体組成と同じ階層に平らに並ぶ
@@ -650,5 +659,6 @@ struct DailyStatDTO: Decodable, Identifiable, Equatable {
     metabolicAge = try container.decodeIfPresent(Double.self, forKey: .metabolicAge)
     boneMassKg = try container.decodeIfPresent(Double.self, forKey: .boneMassKg)
     bodyWaterPercent = try container.decodeIfPresent(Double.self, forKey: .bodyWaterPercent)
+    leanBodyMassKg = try container.decodeIfPresent(Double.self, forKey: .leanBodyMassKg)
   }
 }
