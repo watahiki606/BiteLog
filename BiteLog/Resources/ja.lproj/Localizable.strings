@@ -454,11 +454,24 @@
 "Health" = "ヘルスケア";
 "On" = "オン";
 "Off" = "オフ";
-"Health.Description" = "InBody が記録した体重、体脂肪率、除脂肪量をヘルスケアから読み込み、BiteLog に保存します。ヘルスケアには何も書き込みません。";
+"Health.Description" = "InBody が記録した体重、体脂肪率、除脂肪量をヘルスケアから読み込み、BiteLog に保存します。";
 "Import from Health" = "ヘルスケアから取り込む";
 "Importing..." = "取り込んでいます";
 "Imported %d measurements" = "%d件を取り込みました";
 "Health.NothingFound" = "取り込める体組成がありませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。取り込むのは InBody が記録した値だけです。";
+
+// ヘルスケアへの書き込み
+"Meal Nutrition" = "食事の栄養";
+"NutritionWrite.Description" = "記録した食事のカロリー、タンパク質、脂質、炭水化物、ビタミンなどを、食品名と一緒にヘルスケアへ書き込みます。記録を直したり消したりすると、ヘルスケアの値も変わります。";
+"Write to Health" = "ヘルスケアに書き込む";
+"Write past records too" = "過去の記録も書き込む";
+"Updating Health..." = "ヘルスケアに書き込んでいます";
+"NutritionWrite.Status.All" = "過去の分も含めて、すべての記録を書き込みます。";
+"NutritionWrite.Status.Since" = "%@からの記録を書き込みます。";
+"NutritionWrite.NotAllowed" = "ヘルスケアへの書き込みが許可されていません。ヘルスケアの設定で、BiteLog に栄養の書き込みを許可してください。";
+"NutritionWrite.Off.Title" = "BiteLog が書き込んだ栄養を、ヘルスケアに残しますか？";
+"Keep in Health" = "残す";
+"Delete from Health" = "ヘルスケアから消す";
 
 // 消費カロリー
 "Calories Burned" = "消費カロリー";

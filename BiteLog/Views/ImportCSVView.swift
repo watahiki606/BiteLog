@@ -134,6 +134,7 @@ struct ImportCSVView: View {
                 importDuration = endTime.timeIntervalSince(startTime)
                 importedRowCount = importResult
                 importCompleted = true
+                HealthNutritionSync.shared.recordsChanged()
               }
             } catch let error as CSVImportError {
               await handleImportError(error)
