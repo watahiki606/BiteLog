@@ -10,6 +10,7 @@ struct DayContentView: View {
   @EnvironmentObject private var nutritionGoalsManager: NutritionGoalsManager
   @Environment(\.scenePhase) private var scenePhase
   @StateObject private var bodyComposition = BodyCompositionModel()
+  @ObservedObject private var activityCredit = ActivityCreditModel.shared
 
   /// 日ごとの記録。表示中の日と、先に読んでおいた前後の日を持つ。キーが無い日はまだ読んでいない
   @State private var logItemsByDate: [String: [LogItemDTO]] = [:]
@@ -104,6 +105,9 @@ struct DayContentView: View {
     .task(id: weekTaskID) {
       await loadWeekSummaries()
     }
+    .task(id: weekTaskID) {
+      await loadActivity()
+    }
     // 記録が足されたり直されたりしたら、先に読んでおいた前後の日を捨てる。
     // 編集で別の日へ移った記録が、移る前の日に残って見える
     .onChange(of: refreshTrigger) {
@@ -113,10 +117,11 @@ struct DayContentView: View {
     .task(id: taskID) {
       await bodyComposition.load(date: date)
     }
-    // ヘルスケアに新しく書かれた体組成は、アプリに戻ったときに取り込む
+    // ヘルスケアに新しく書かれた体組成と消費カロリーは、アプリに戻ったときに読む
     .onChange(of: scenePhase) { _, phase in
       guard phase == .active else { return }
       Task { await bodyComposition.load(date: date) }
+      Task { await loadActivity() }
     }
     .operationFailureAlert($bodyComposition.deleteFailure)
     .onReceive(NotificationCenter.default.publisher(for: .allDataDeleted)) { _ in
@@ -153,6 +158,7 @@ struct DayContentView: View {
     .environment(\.editMode, $editMode)
     .refreshable {
       await loadLogItems()
+      await loadActivity()
     }
     .sensoryFeedback(.impact, trigger: deletedCount)
   }
@@ -164,7 +170,9 @@ struct DayContentView: View {
       WeekStripView(
         selectedDate: date,
         caloriesByDate: weekCalories,
-        targetCalories: nutritionGoalsManager.targetCalories,
+        targetCalories: { logDate in
+          nutritionGoalsManager.targetCalories + (activityCredit.day(on: logDate)?.added ?? 0)
+        },
         onSelect: onSelectDate
       )
       .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -212,7 +220,8 @@ struct DayContentView: View {
   /// `day` の合計のカード。まだ読んでいない日は数字を伏せる。
   /// 0 を出すと何も食べていない日に見え、ほかの日の数字を出すと取り違える。
   private func totalsCard(on day: Date) -> some View {
-    let totals = totals(on: LogItemDTO.formatLogDate(day))
+    let logDate = LogItemDTO.formatLogDate(day)
+    let totals = totals(on: logDate)
     let shown = totals ?? .empty
     return DailyTotalsView(
       totals: shown.values,
@@ -224,7 +233,8 @@ struct DayContentView: View {
         fiber: nutritionGoalsManager.targetFiber),
       showsAllNutrients: $showsAllNutrients,
       addedTotals: shown,
-      referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile()
+      referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile(),
+      activity: activityCredit.day(on: logDate)
     )
     .redacted(reason: totals == nil ? .placeholder : [])
   }
@@ -462,10 +472,7 @@ struct DayContentView: View {
   /// 記録の表示はそのまま使える。
   private func loadWeekSummaries() async {
     let calendar = Calendar.current
-    guard let first = weekDays.first, let last = weekDays.last,
-      let from = calendar.date(byAdding: .weekOfYear, value: -1, to: first),
-      let to = calendar.date(byAdding: .weekOfYear, value: 1, to: last)
-    else { return }
+    guard let (from, to) = nearbyWeeks else { return }
     var days: [String] = []
     var day = from
     while day <= to {
@@ -482,6 +489,21 @@ struct DayContentView: View {
       guard !Task.isCancelled else { return }
       weekSummaries = [:]
     }
+  }
+
+  /// 見ている週と、めくった先に出る前後の週
+  private var nearbyWeeks: (from: Date, to: Date)? {
+    let calendar = Calendar.current
+    guard let first = weekDays.first, let last = weekDays.last,
+      let from = calendar.date(byAdding: .weekOfYear, value: -1, to: first),
+      let to = calendar.date(byAdding: .weekOfYear, value: 1, to: last)
+    else { return nil }
+    return (from, to)
+  }
+
+  private func loadActivity() async {
+    guard let (from, to) = nearbyWeeks else { return }
+    await activityCredit.refreshIfEnabled(from: from, to: to)
   }
 
   private func copyPreviousDayMeals(for mealType: MealType) async {

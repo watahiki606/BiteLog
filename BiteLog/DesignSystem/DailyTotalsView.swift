@@ -17,6 +17,10 @@ struct DailyTotalsView: View {
   var addedTotals: NutrientTotals = .empty
   /// プロフィールの性別と年齢で引いた基準値。プロフィールが無ければ空で、値だけを出す
   var referenceGoals: [NutrientID: DietaryReferenceIntakes.Goal] = [:]
+  /// 運動などで目標に足す分。反映を入れていない人は nil で、何も出さない。
+  ///
+  /// 前後の日のカードと横に並べてめくる。帯の高さは先頭のページで決まるので、出すならどの日にも出す。
+  var activity: ActivityDay? = nil
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.colorScheme) private var colorScheme
@@ -48,10 +52,17 @@ struct DailyTotalsView: View {
   @ViewBuilder
   private var summary: some View {
     VStack(alignment: .leading, spacing: 20) {
-      CalorieRingView(
-        calories: totals.calories, targetCalories: goals.calories, showsRemaining: true,
-        isProminent: true
-      )
+      VStack(spacing: 14) {
+        CalorieRingView(
+          calories: totals.calories,
+          targetCalories: goals.calories + (activity?.added ?? 0), showsRemaining: true,
+          isProminent: true
+        )
+
+        if let activity {
+          ActivityDayLabel(activity: activity, goal: goals.calories)
+        }
+      }
       .frame(maxWidth: .infinity, alignment: .center)
 
       // 大きな文字では3列に並べると名前も数値も切れる。従来の縦積みのバーに戻す
@@ -116,4 +127,58 @@ struct NutritionGoalsTargets {
   let fat: Double
   let netCarbs: Double
   let fiber: Double
+}
+
+/// 目標に活動の分をいくつ足したかと、その元になった消費。
+///
+/// 足した分が無い日も出す。消えていると、読めていないのか、ふだんを超えていないのかが分からない。
+struct ActivityDayLabel: View {
+  let activity: ActivityDay
+  let goal: Double
+
+  var body: some View {
+    // 大きな文字では、数字の桁で折り返す行数が変わる。桁の多い日の高さをどの日にも取り、カードの背をそろえる
+    lines(for: .credit(ActivityCredit(burned: 9999, usual: 1000)))
+      .hidden()
+      .overlay(alignment: .top) { lines(for: activity) }
+      .accessibilityElement(children: .combine)
+  }
+
+  private func lines(for activity: ActivityDay) -> some View {
+    let (sum, source) = texts(for: activity)
+    return VStack(spacing: 2) {
+      Text(sum)
+        .font(.subheadline.weight(.semibold))
+      Text(source)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+    .monospacedDigit()
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func texts(for activity: ActivityDay) -> (sum: String, source: String) {
+    let goal = NutritionFormatter.formatCalories(goal)
+    switch activity {
+    case .credit(let credit):
+      return (
+        String(
+          format: NSLocalizedString(
+            "Goal %1$@ + activity %2$@ kcal", comment: "Goal plus activity"),
+          goal, NutritionFormatter.formatCalories(credit.added)),
+        String(
+          format: NSLocalizedString(
+            "Burned %1$@ · Usual %2$@ kcal",
+            comment: "Active energy of the day and the usual amount"),
+          NutritionFormatter.formatCalories(credit.burned),
+          NutritionFormatter.formatCalories(credit.usual))
+      )
+    case .noRecord:
+      return (
+        String(format: NSLocalizedString("Goal %@ kcal", comment: "Goal without activity"), goal),
+        NSLocalizedString("No calories burned recorded", comment: "No active energy for the day")
+      )
+    }
+  }
 }

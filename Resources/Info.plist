@@ -58,9 +58,9 @@
     <key>NSPhotoLibraryUsageDescription</key>
     <string>料理の写真を選択してAIで栄養素を分析するためにフォトライブラリへのアクセスが必要です。</string>
     <key>NSHealthShareUsageDescription</key>
-    <string>InBody がヘルスケアに記録した体重・体脂肪率・除脂肪量を読み込み、BiteLog の体組成として保存するために使います。</string>
+    <string>InBody が記録した体重・体脂肪率・除脂肪量を BiteLog の体組成として保存するためと、消費カロリーをその日に食べられる量へ反映するために読み込みます。</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>BiteLog はヘルスケアにデータを書き込みません。InBody が記録した体組成を読み込むためだけにヘルスケアを使います。</string>
+    <string>BiteLog はヘルスケアにデータを書き込みません。体組成と消費カロリーを読み込むためだけにヘルスケアを使います。</string>
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>
     <key>NSAccentColorName</key>

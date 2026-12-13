@@ -10,7 +10,8 @@ struct WeekStripView: View {
   let selectedDate: Date
   /// "yyyy-MM-dd" をキーにした、その日の摂取カロリー。
   let caloriesByDate: [String: Double]
-  let targetCalories: Double
+  /// "yyyy-MM-dd" の日の目標。運動した日は足した分だけ増える
+  let targetCalories: (String) -> Double
   let onSelect: (Date) -> Void
 
   private var calendar: Calendar { .current }
@@ -107,7 +108,8 @@ struct WeekRowView: View {
   let days: [Date]
   let selectedDate: Date
   let caloriesByDate: [String: Double]
-  let targetCalories: Double
+  /// "yyyy-MM-dd" の日の目標。運動した日は足した分だけ増える
+  let targetCalories: (String) -> Double
   let onSelect: (Date) -> Void
 
   @Environment(\.locale) private var locale
@@ -129,14 +131,16 @@ struct WeekRowView: View {
     let isSelected = calendar.isDate(day, inSameDayAs: selectedDate)
     let isToday = calendar.isDate(day, inSameDayAs: today)
     let isFuture = day > today
-    let calories = caloriesByDate[LogItemDTO.formatLogDate(day)] ?? 0
+    let logDate = LogItemDTO.formatLogDate(day)
+    let calories = caloriesByDate[logDate] ?? 0
 
     return Button {
       onSelect(day)
     } label: {
       VStack(spacing: 4) {
         DayRing(
-          weekday: weekdaySymbol(for: day), calories: calories, targetCalories: targetCalories,
+          weekday: weekdaySymbol(for: day), calories: calories,
+          targetCalories: targetCalories(logDate),
           isSelected: isSelected)
 
         Text(day.formatted(.dateTime.day().locale(locale)))

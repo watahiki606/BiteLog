@@ -52,6 +52,8 @@ struct DesignSystemGalleryTests {
           AddedNutrientGoalsGalleryView(withGoals: false), to: base, name: "added-noprofile-\(name)",
           scheme: scheme, typeSize: typeSize)
       }
+      try render(
+        ActivityCreditGalleryView(), to: base, name: "activity-\(name)", scheme: scheme, typeSize: typeSize)
       try render(DayRingGalleryView(), to: base, name: "day-rings-\(name)", scheme: scheme, typeSize: typeSize)
       try render(NutrientRowsGalleryView(), to: base, name: "nutrient-rows-\(name)", scheme: scheme, typeSize: typeSize)
       // 1件の画面は2通りを別の絵にする。並べると AX5 で書き出せない高さになる
@@ -257,6 +259,30 @@ private struct DailyTotalsSample: View {
   }
 }
 
+/// 消費カロリーを反映したときの合計のカード。ふだんを超えた日、超えていない日、記録の無い日。
+private struct ActivityCreditGalleryView: View {
+  @State private var showsAllNutrients = false
+
+  var body: some View {
+    VStack(spacing: 16) {
+      card(calories: 1642, activity: .credit(ActivityCredit(burned: 570, usual: 450)))
+      card(calories: 2100, activity: .credit(ActivityCredit(burned: 320, usual: 450)))
+      card(calories: 900, activity: .noRecord)
+    }
+    .padding()
+  }
+
+  private func card(calories: Double, activity: ActivityDay) -> some View {
+    DailyTotalsView(
+      totals: NutritionValues(
+        calories: calories, netCarbs: 186.3, dietaryFiber: 14.2, fat: 52.8, protein: 94.5),
+      goals: NutritionGoalsTargets(
+        calories: 2000, protein: 120, fat: 60, netCarbs: 250, fiber: 20),
+      showsAllNutrients: $showsAllNutrients,
+      activity: activity)
+  }
+}
+
 /// 体組成まわりの部品。栄養と重ねた二軸グラフと、記録の画面に置くカード。
 private struct BodyGalleryView: View {
   var body: some View {
@@ -372,7 +398,7 @@ private struct ScreenPartsGalleryView: View {
           days: WeekStripView.days(containing: Self.galleryToday),
           selectedDate: Self.galleryToday,
           caloriesByDate: Self.weekCalories,
-          targetCalories: 2000,
+          targetCalories: { _ in 2000 },
           onSelect: { _ in })
       }
 

@@ -433,3 +433,17 @@
 "Importing..." = "Importing...";
 "Imported %d measurements" = "Imported %d measurements";
 "Health.NothingFound" = "No body measurements were found to import. Check in the Health settings that BiteLog is allowed to read. Only values recorded by InBody are imported.";
+
+// Activity credit
+"Calories Burned" = "Calories Burned";
+"Activity.Description" = "BiteLog reads Active Energy from Health. On days you move more than usual, the extra is added to your calories left.";
+"Add activity to calories left" = "Add to Calories Left";
+"Usual daily burn" = "Usual Daily Burn";
+"Use the average of the last 4 weeks" = "Use the Average of the Last 4 Weeks";
+"Activity.UsualNote" = "Your goal is treated as already covering what you burn on a usual day, so only the extra is added. Set this to 0 to add all active energy. The calories burned stay on your iPhone.";
+"Activity.TooFewDays" = "Setting your usual daily burn takes 7 days of data. It is set automatically once there is enough. You can also enter a number now.";
+"Activity.NothingFound" = "No active energy was found. Check that BiteLog is allowed to read it in the Health settings.";
+"Goal %1$@ + activity %2$@ kcal" = "Goal %1$@ + activity %2$@ kcal";
+"Burned %1$@ · Usual %2$@ kcal" = "Burned %1$@ · Usual %2$@ kcal";
+"Goal %@ kcal" = "Goal %@ kcal";
+"No calories burned recorded" = "No Calories Burned Recorded";
