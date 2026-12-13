@@ -1,5 +1,5 @@
-You can now bring in body composition from InBody.
+You can now compare the calories you eat with the calories you burn.
 
-- BiteLog reads the weight, body fat percentage, and lean body mass that the InBody app saves to Apple Health. Turn it on under Health in the Profile tab
-- Measuring with a TANITA scale over Bluetooth has ended. Your past measurements are still there
-- Body composition details and "Change over this period" in Statistics now hide items a measurement doesn't have
+- BiteLog reads your resting and active energy from Apple Health and shows the difference from what you ate on the Log screen. Past days work the same way
+- To use it, turn on Show Calories Burned under Health in the Profile tab. If you leave it off, the screen stays as it was
+- On days with no calories burned recorded, you still see how much is left to your goal
