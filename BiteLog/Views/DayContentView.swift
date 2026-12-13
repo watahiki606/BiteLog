@@ -170,7 +170,10 @@ struct DayContentView: View {
       WeekStripView(
         selectedDate: date,
         caloriesByDate: weekCalories,
-        fullRingCalories: { burnedEnergy.burned(on: $0) ?? nutritionGoalsManager.targetCalories },
+        fullRingCalories: { logDate in
+          burnedEnergy.burned(on: logDate).map { Double($0.total) }
+            ?? nutritionGoalsManager.targetCalories
+        },
         onSelect: onSelectDate
       )
       .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -232,7 +235,8 @@ struct DayContentView: View {
       showsAllNutrients: $showsAllNutrients,
       addedTotals: shown,
       referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile(),
-      burned: burnedEnergy.burned(on: logDate)
+      burned: burnedEnergy.burned(on: logDate),
+      reservesBurnedSpace: burnedEnergy.hasRecords
     )
     .redacted(reason: totals == nil ? .placeholder : [])
   }

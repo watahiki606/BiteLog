@@ -265,21 +265,22 @@ private struct CalorieBalanceGalleryView: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      card(calories: 1642, burned: 2100)
-      card(calories: 2500, burned: 2100)
+      card(calories: 1642, burned: BurnedEnergy(resting: 1530, active: 570))
+      card(calories: 2600, burned: BurnedEnergy(resting: 1550, active: 900))
       card(calories: 900, burned: nil)
     }
     .padding()
   }
 
-  private func card(calories: Double, burned: Double?) -> some View {
+  private func card(calories: Double, burned: BurnedEnergy?) -> some View {
     DailyTotalsView(
       totals: NutritionValues(
         calories: calories, netCarbs: 186.3, dietaryFiber: 14.2, fat: 52.8, protein: 94.5),
       goals: NutritionGoalsTargets(
         calories: 2000, protein: 120, fat: 60, netCarbs: 250, fiber: 20),
       showsAllNutrients: $showsAllNutrients,
-      burned: burned)
+      burned: burned,
+      reservesBurnedSpace: true)
   }
 }
 

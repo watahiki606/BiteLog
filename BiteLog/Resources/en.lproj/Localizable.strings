@@ -439,6 +439,9 @@
 "BurnedEnergy.Description" = "BiteLog reads the calories you burn from Health and shows them next to the calories you eat.";
 "Show calories burned" = "Show Calories Burned";
 "BurnedEnergy.NothingFound" = "No calories burned were found. Check in the Health settings that BiteLog is allowed to read both Resting Energy and Active Energy.";
-"Calories.Intake" = "Eaten";
+"Calories.Intake" = "Calories Eaten";
 "Calories.Burned" = "Burned";
-"Calories.Difference" = "Balance";
+"Calories.Resting" = "Resting";
+"Calories.Active" = "Active";
+"Calories.ComparedToBurned" = "%@ vs. Burned";
+"Calories.SameAsBurned" = "Same as Burned";

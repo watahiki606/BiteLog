@@ -13,7 +13,7 @@ final class BurnedEnergyModel: ObservableObject {
 
   @Published private(set) var isEnabled: Bool
   /// 最後に読んだ範囲の、日ごとの消費
-  @Published private var burnedByDate: [String: Double] = [:]
+  @Published private var burnedByDate: [String: BurnedEnergy] = [:]
 
   private let reader: BurnedEnergyReading
   private let defaults: UserDefaults
@@ -30,9 +30,12 @@ final class BurnedEnergyModel: ObservableObject {
   }
 
   /// その日に消費したカロリー。入れていないか、その日の記録が無ければ nil
-  func burned(on logDate: String) -> Double? {
+  func burned(on logDate: String) -> BurnedEnergy? {
     burnedByDate[logDate]
   }
+
+  /// 最後に読んだ範囲に、消費を出せる日が1日でもあるか
+  var hasRecords: Bool { !burnedByDate.isEmpty }
 
   /// 読み取りの許可を求め、表示を入れる。直近の1週間に読める日が1日でもあれば true。
   ///
@@ -66,16 +69,17 @@ final class BurnedEnergyModel: ObservableObject {
     burnedByDate = totals
   }
 
-  /// 安静時とアクティブの合計。
+  /// 安静時とアクティブの両方がある日の消費。
   ///
   /// 片方しか無い日は入れない。片方だけの値を消費として出すと、実際より大幅に少なく見える。
-  private func dailyTotals(from: Date, to: Date) async throws -> [String: Double] {
+  private func dailyTotals(from: Date, to: Date) async throws -> [String: BurnedEnergy] {
     let resting = try await reader.dailyTotals(of: .resting, from: from, to: to)
     let active = try await reader.dailyTotals(of: .active, from: from, to: to)
-    var totals: [String: Double] = [:]
+    var totals: [String: BurnedEnergy] = [:]
     for (day, restingEnergy) in resting {
       guard let activeEnergy = active[day] else { continue }
-      totals[LogItemDTO.formatLogDate(day)] = restingEnergy + activeEnergy
+      totals[LogItemDTO.formatLogDate(day)] = BurnedEnergy(
+        resting: restingEnergy, active: activeEnergy)
     }
     return totals
   }

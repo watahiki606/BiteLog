@@ -9,6 +9,21 @@ enum BurnedEnergyPart: CaseIterable {
   case active
 }
 
+/// 1日に消費したカロリー (kcal)。
+///
+/// 画面に足し算として並べるので、整数に丸めてから足す。丸める前に足すと、並んだ数字と合計が1ずれることがある。
+struct BurnedEnergy: Equatable {
+  let resting: Int
+  let active: Int
+
+  var total: Int { resting + active }
+
+  init(resting: Double, active: Double) {
+    self.resting = Int(resting.rounded())
+    self.active = Int(active.rounded())
+  }
+}
+
 /// ヘルスケアの消費カロリーの読み取り。実物は `HealthKitBurnedEnergyReader`。
 /// HealthKit に触らずに計算の流れを確かめられるように切っている。
 protocol BurnedEnergyReading {

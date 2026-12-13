@@ -465,6 +465,9 @@
 "BurnedEnergy.Description" = "ヘルスケアの消費カロリーを読み、記録の画面で摂取カロリーと並べます。";
 "Show calories burned" = "消費カロリーを表示する";
 "BurnedEnergy.NothingFound" = "消費カロリーの記録が見つかりませんでした。ヘルスケアの設定で、BiteLog に「安静時消費エネルギー」と「アクティブエネルギー」の両方の読み取りを許可しているか確かめてください。";
-"Calories.Intake" = "摂取";
-"Calories.Burned" = "消費";
-"Calories.Difference" = "差";
+"Calories.Intake" = "摂取カロリー";
+"Calories.Burned" = "消費カロリー";
+"Calories.Resting" = "基礎代謝";
+"Calories.Active" = "活動";
+"Calories.ComparedToBurned" = "消費より %@";
+"Calories.SameAsBurned" = "消費と同じ";

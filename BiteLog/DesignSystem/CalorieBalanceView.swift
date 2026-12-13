@@ -3,111 +3,176 @@ import SwiftUI
 /// 1日に食べた量と、消費した量。
 struct CalorieBalance {
   let intake: Double
-  let burned: Double
+  let burned: BurnedEnergy
 
   /// 画面に出す整数どうしの引き算。丸める前の値で引くと、並んだ数字と1ずれることがある
-  private var difference: Int { Int(intake.rounded()) - Int(burned.rounded()) }
+  private var difference: Int { Int(intake.rounded()) - burned.total }
 
   var isOver: Bool { difference > 0 }
+  var ratio: Double { burned.total > 0 ? intake / Double(burned.total) : 0 }
 
+  /// 「消費より −458」。何と比べた差なのかを、数字と一緒に言う
   var differenceText: String {
-    if difference == 0 { return "0" }
-    return (difference > 0 ? "+" : "−") + String(difference.magnitude)
+    if difference == 0 {
+      return NSLocalizedString("Calories.SameAsBurned", comment: "Intake equals burned")
+    }
+    return String(
+      format: NSLocalizedString("Calories.ComparedToBurned", comment: "Intake minus burned"),
+      (difference > 0 ? "+" : "−") + String(difference.magnitude))
   }
 }
 
-/// 摂取と消費を左右に、その差をリングの中央に出す。リングは消費に対する摂取の割合。
+/// 食べた量を、消費した量と比べて示す。上から下へ読む。
 ///
-/// 左から「摂取、差、消費」と並べ、どの数字からどの数字を引いたのかが見たまま分かるようにする。
-///
-/// 高さは `CalorieRingView` とそろえる。前後の日のカードと横に並べてめくるので、
-/// 消費の記録がある日と無い日で高さが変わると、カードの上下が切れる。
+/// リングは食べた量だけを言い、消費との差を添える。消費が何からできているかは、すぐ下のまとまりで
+/// 足し算として見せる。リングの薄い部分とまとまりの地を同じ色にして、リング1周が消費だと分かるようにする。
 struct CalorieBalanceView: View {
   let balance: CalorieBalance
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  private var color: Color { balance.isOver ? .red : Nutrient.calories.color }
+  private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
 
   var body: some View {
-    content
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        [
-          "\(Self.intakeName) \(NutritionFormatter.formatCalories(balance.intake)) kcal",
-          "\(Self.burnedName) \(NutritionFormatter.formatCalories(balance.burned)) kcal",
-          "\(Self.differenceName) \(balance.differenceText) kcal",
-        ].joined(separator: ", "))
-  }
-
-  /// 大きな文字ではリングの左右に数字が入らないので、リングの下の1行にまとめる。
-  @ViewBuilder
-  private var content: some View {
-    if dynamicTypeSize.isAccessibilitySize {
+    VStack(spacing: BurnedEnergySum.spacingAbove) {
       VStack(spacing: 4) {
         ring
-        Text(
-          "\(Self.intakeName) \(NutritionFormatter.formatCalories(balance.intake))  "
-            + "\(Self.burnedName) \(NutritionFormatter.formatCalories(balance.burned))"
-        )
-        .font(.system(.caption, design: .rounded, weight: .semibold))
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        // 大きな文字では差が円に入らないので、円の下へ出す
+        if isLargeText { difference(.caption) }
       }
-    } else {
-      HStack(spacing: 8) {
-        side(Self.intakeName, balance.intake)
-        ring
-          .layoutPriority(1)
-        side(Self.burnedName, balance.burned)
-      }
+      BurnedEnergySum(burned: balance.burned)
     }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      [
+        "\(Self.intakeName) \(NutritionFormatter.formatCalories(balance.intake)) kcal",
+        balance.differenceText,
+        "\(BurnedEnergySum.totalName) \(balance.burned.total) kcal",
+        "\(BurnedEnergySum.restingName) \(balance.burned.resting) kcal",
+        "\(BurnedEnergySum.activeName) \(balance.burned.active) kcal",
+      ].joined(separator: ", "))
   }
 
   private var ring: some View {
     CalorieRing(
-      ratio: balance.burned > 0 ? balance.intake / balance.burned : 0, color: color,
+      ratio: balance.ratio, color: balance.isOver ? .red : Nutrient.calories.color,
       isProminent: true
     ) {
-      Text(Self.differenceName)
-        .font((dynamicTypeSize.isAccessibilitySize ? Font.caption : .subheadline).weight(.medium))
+      Text(Self.intakeName)
+        .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
-      Text(balance.differenceText)
+        .lineLimit(1)
+      Text(NutritionFormatter.formatCalories(balance.intake))
         .font(.system(.largeTitle, design: .rounded, weight: .bold))
         .monospacedDigit()
         .foregroundStyle(balance.isOver ? Color.red : Color.primary)
         .lineLimit(1)
-      // 大きな文字では3行が円に入りきらず、名前がリングに重なる
-      if !dynamicTypeSize.isAccessibilitySize {
-        Text(Nutrient.calories.unit)
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(.secondary)
-      }
+      if !isLargeText { difference(.footnote) }
     }
   }
 
-  private func side(_ name: String, _ calories: Double) -> some View {
-    VStack(spacing: 2) {
-      Text(name)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-      Text(NutritionFormatter.formatCalories(calories))
-        .font(.system(.title3, design: .rounded, weight: .bold))
-        .monospacedDigit()
-    }
-    .lineLimit(1)
-    .minimumScaleFactor(0.6)
-    .frame(maxWidth: .infinity)
+  private func difference(_ textStyle: Font.TextStyle) -> some View {
+    Text(balance.differenceText)
+      .font(.system(textStyle, design: .rounded, weight: .semibold))
+      .monospacedDigit()
+      .foregroundStyle(balance.isOver ? Color.red : Color.secondary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
   }
 
   private static var intakeName: String {
     NSLocalizedString("Calories.Intake", comment: "Calories eaten in the day")
   }
-  private static var burnedName: String {
-    NSLocalizedString("Calories.Burned", comment: "Calories burned in the day")
+}
+
+/// 「基礎代謝 + 活動 = 消費カロリー」を1つのまとまりで見せる。
+struct BurnedEnergySum: View {
+  let burned: BurnedEnergy
+
+  /// リングとの間隔。消費の記録が無い日の場所取りでも同じだけ空ける
+  static let spacingAbove: CGFloat = 20
+
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  var body: some View {
+    content
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.vertical, 8)
+      .padding(.horizontal, 12)
+      .frame(maxWidth: .infinity)
+      .background(
+        // リングの薄い部分と同じ濃さ
+        Nutrient.calories.color.opacity(contrast == .increased ? 0.3 : 0.15),
+        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
   }
-  private static var differenceName: String {
-    NSLocalizedString("Calories.Difference", comment: "Intake minus burned")
+
+  /// 大きな文字では横に3つ並ばないので、縦の足し算にする
+  @ViewBuilder
+  private var content: some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      VStack(spacing: 4) {
+        row(Self.restingName, burned.resting)
+        row(Self.activeName, burned.active)
+        Divider()
+        row(Self.totalName, burned.total, isTotal: true)
+      }
+    } else {
+      HStack(alignment: .lastTextBaseline, spacing: 4) {
+        column(Self.restingName, burned.resting)
+        sign("+")
+        column(Self.activeName, burned.active)
+        sign("=")
+        column(Self.totalName, burned.total, isTotal: true)
+      }
+    }
+  }
+
+  private func column(_ name: String, _ calories: Int, isTotal: Bool = false) -> some View {
+    VStack(spacing: 0) {
+      self.name(name)
+      value(calories, .title3, isTotal: isTotal)
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func row(_ name: String, _ calories: Int, isTotal: Bool = false) -> some View {
+    HStack {
+      self.name(name)
+      Spacer(minLength: 8)
+      value(calories, .body, isTotal: isTotal)
+        .layoutPriority(1)
+    }
+  }
+
+  private func name(_ text: String) -> some View {
+    Text(text)
+      .font(.caption)
+      .foregroundStyle(.secondary)
+  }
+
+  private func value(
+    _ calories: Int, _ textStyle: Font.TextStyle, isTotal: Bool
+  ) -> some View {
+    Text(String(calories))
+      .font(.system(textStyle, design: .rounded, weight: isTotal ? .bold : .medium))
+      .monospacedDigit()
+  }
+
+  private func sign(_ text: String) -> some View {
+    Text(text)
+      .font(.body)
+      .foregroundStyle(.secondary)
+  }
+
+  static var restingName: String {
+    NSLocalizedString("Calories.Resting", comment: "Resting energy burned")
+  }
+  static var activeName: String {
+    NSLocalizedString("Calories.Active", comment: "Active energy burned")
+  }
+  static var totalName: String {
+    NSLocalizedString("Calories.Burned", comment: "Calories burned in the day")
   }
 }
