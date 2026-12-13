@@ -1,11 +1,20 @@
 Health integration
 
-BiteLog can import weight, body fat percentage, and lean body mass from Apple Health. Only values written by the InBody app are imported. The feature is optional and off by default. Every other part of the app works without it.
+BiteLog reads two kinds of data from Apple Health. Each has its own switch, is optional, and is off by default. Every other part of the app works without them. BiteLog only reads from Health. It never writes to Health.
 
-Where to find it: Profile tab > Health.
+Where to find it: Profile tab > Health. Turning on a switch shows the iOS Health permission sheet.
 
-- Turning it on shows the iOS Health permission sheet. BiteLog only reads from Health. It never writes to Health.
+Body composition ("Import from Health")
+
+- BiteLog imports weight, body fat percentage, and lean body mass. Only values written by the InBody app are imported.
 - After InBody records a measurement in Health, opening BiteLog imports it and shows it in the Body Composition card on the Log screen.
 - With the import turned on and no measurement yet, the card shows "Measurements from InBody will appear here."
+- Imported values are stored in the user's BiteLog account only.
 
-Imported values are stored in the user's BiteLog account only. They are not used for advertising and are not shared with third parties.
+Calories burned ("Show Calories Burned")
+
+- BiteLog reads resting energy and active energy. On the Log screen, the Daily Total card shows calories eaten inside the ring, with resting, active, and total calories burned below it.
+- On days without both values, the card shows progress toward the calorie goal instead.
+- These values are only shown on the device. They are not stored by BiteLog and are not sent to our server.
+
+Health data is not used for advertising and is not shared with third parties.

@@ -459,3 +459,14 @@
 "Importing..." = "取り込んでいます";
 "Imported %d measurements" = "%d件を取り込みました";
 "Health.NothingFound" = "取り込める体組成がありませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。取り込むのは InBody が記録した値だけです。";
+
+// 消費カロリー
+"Calories Burned" = "消費カロリー";
+"BurnedEnergy.Description" = "ヘルスケアの消費カロリーを読み、記録の画面で摂取カロリーと並べます。";
+"Show calories burned" = "消費カロリーを表示する";
+"BurnedEnergy.NothingFound" = "消費カロリーの記録が見つかりませんでした。ヘルスケアの設定で、BiteLog に「安静時消費エネルギー」と「アクティブエネルギー」の両方の読み取りを許可しているか確かめてください。";
+"Calories.Intake" = "摂取カロリー";
+"Calories.Burned" = "消費カロリー";
+"Calories.Resting" = "基礎代謝";
+"Calories.Active" = "活動";
+"Calories.ComparedToBurned" = "消費より %@";

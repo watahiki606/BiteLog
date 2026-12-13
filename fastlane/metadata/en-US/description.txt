@@ -14,6 +14,9 @@ Save your go-to foods in the Food Master and add them in one tap. Log by meal ty
 Net Carbs Tracking
 Track calories, protein, fat, net carbs (carbs minus fiber), and dietary fiber separately. Perfect for low-carb or ketogenic eating.
 
+Calories Eaten and Burned
+BiteLog reads your resting and active energy from Apple Health, so you can see how the calories you eat compare with the calories you burn.
+
 Body Composition
 BiteLog reads the weight, body fat percentage, and lean body mass that the InBody app saves to Apple Health, so you can see them alongside your meals.
 

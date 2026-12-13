@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 1日の摂取量を目標と並べて示す要約。
+/// 1日の摂取量を、目標や消費と並べて示す要約。
 ///
 /// カロリーのリングを主役にし、主要3栄養素はその下に添える。毎日は追わない
 /// 食物繊維、炭水化物、ミネラルやビタミンは1つの畳みにまとめる。
@@ -17,6 +17,11 @@ struct DailyTotalsView: View {
   var addedTotals: NutrientTotals = .empty
   /// プロフィールの性別と年齢で引いた基準値。プロフィールが無ければ空で、値だけを出す
   var referenceGoals: [NutrientID: DietaryReferenceIntakes.Goal] = [:]
+  /// その日に消費したカロリー。あれば目標の代わりに消費と比べ、無ければ目標と比べる
+  var burned: BurnedEnergy? = nil
+  /// 消費の無い日でも、消費の内訳のぶんの高さを空けるか。
+  /// 前後の日のカードと横に並べてめくるので、高さが変わるとカードの上下が切れる
+  var reservesBurnedSpace = false
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.colorScheme) private var colorScheme
@@ -48,10 +53,22 @@ struct DailyTotalsView: View {
   @ViewBuilder
   private var summary: some View {
     VStack(alignment: .leading, spacing: 20) {
-      CalorieRingView(
-        calories: totals.calories, targetCalories: goals.calories, showsRemaining: true,
-        isProminent: true
-      )
+      Group {
+        if let burned {
+          CalorieBalanceView(balance: CalorieBalance(intake: totals.calories, burned: burned))
+        } else {
+          VStack(spacing: BurnedEnergySum.spacingAbove) {
+            CalorieRingView(
+              calories: totals.calories, targetCalories: goals.calories, showsRemaining: true,
+              isProminent: true
+            )
+            if reservesBurnedSpace {
+              BurnedEnergySum(burned: BurnedEnergy(resting: 0, active: 0))
+                .hidden()
+            }
+          }
+        }
+      }
       .frame(maxWidth: .infinity, alignment: .center)
 
       // 大きな文字では3列に並べると名前も数値も切れる。従来の縦積みのバーに戻す

@@ -40,9 +40,12 @@ const sections = [
 
         <h3 className="text-sm font-semibold text-fg-subtle mt-5 mb-2">2.4 ヘルスケアのデータ</h3>
         <p className="mb-3">
-          ヘルスケアからの取り込みは、プロフィールの「ヘルスケア」でオンにしたときだけ動きます。
+          ヘルスケアの読み取りは、プロフィールの「ヘルスケア」で項目ごとにオンにしたときだけ動きます。
           オンにすると、iOS が読み取りの許可をお尋ねします。
-          許可した場合に、本アプリは次の3つを読み取ります：
+          ヘルスケアには何も書き込みません。
+        </p>
+        <p className="mb-3">
+          体組成をオンにして許可した場合に、本アプリは次の3つを読み取ります：
         </p>
         <ul className="list-disc ml-5 space-y-1">
           <li>体重</li>
@@ -52,9 +55,15 @@ const sections = [
         <p className="mt-3">
           読み取るのは、InBody のアプリがヘルスケアに記録した値だけです。
           ほかのアプリや手入力の値は取り込みません。
-          ヘルスケアには何も書き込みません。
           読み取った値は、お客様の体組成のデータとして Cloudflare のサーバーに保存されます。
-          広告やマーケティングには使いません。
+        </p>
+        <p className="mt-3">
+          消費カロリーをオンにして許可した場合は、安静時消費エネルギーとアクティブエネルギーを読み取り、
+          摂取カロリーと並べて表示します。
+          これらの値は端末の中だけで使い、サーバーには送りません。
+        </p>
+        <p className="mt-3">
+          ヘルスケアから読み取った値は、広告やマーケティングには使いません。
           広告配信のために Google AdMob へ渡すこともありません。
           第三者に提供することもありません。
         </p>
@@ -187,8 +196,8 @@ const sections = [
             プロフィールの「CSV エクスポート」から全食事記録を CSV 形式でダウンロードできます
           </li>
           <li>
-            <strong className="text-fg-subtle">ヘルスケアの取り込みの停止</strong> —
-            プロフィールの「ヘルスケア」でオフにすると、取り込みを止められます。
+            <strong className="text-fg-subtle">ヘルスケアの読み取りの停止</strong> —
+            プロフィールの「ヘルスケア」でオフにすると、読み取りを止められます。
             iOS の設定アプリのヘルスケアから、本アプリの読み取りの許可を外すこともできます。
             取り込み済みの体組成は、上の「すべてのデータを削除」で消せます
           </li>
@@ -265,7 +274,7 @@ export default function Privacy() {
           <h1 className="text-3xl font-bold text-neon-cyan text-glow-cyan mb-3">
             プライバシーポリシー
           </h1>
-          <p className="text-xs text-fg-muted">最終更新日：2026年12月10日</p>
+          <p className="text-xs text-fg-muted">最終更新日：2026年12月13日</p>
         </div>
 
         <div className="space-y-8">

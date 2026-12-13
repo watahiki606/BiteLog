@@ -276,14 +276,16 @@ struct NutrientBar: View {
 
 // MARK: - カロリーリング
 
-/// 1日の摂取カロリーを目標に対する円環で示す。
-struct CalorieRingView: View {
-  let calories: Double
-  let targetCalories: Double
+/// 割合を円弧で示すリングと、その中央に置く文字。
+struct CalorieRing<Center: View>: View {
+  let ratio: Double
+  let color: Color
+  /// 画面の主役として大きく出すか
+  let isProminent: Bool
+  @ViewBuilder let center: Center
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorSchemeContrast) private var contrast
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// 文字サイズに追随させる。固定 90pt のままだと大きい文字で数字が枠からはみ出す。
   @ScaledMetric(relativeTo: .title2) private var scaledDiameter: CGFloat = 92
@@ -298,6 +300,34 @@ struct CalorieRingView: View {
   private var lineWidth: CGFloat {
     isProminent ? min(scaledProminentLineWidth, 20) : min(scaledLineWidth, 14)
   }
+  private var progress: Double { min(ratio, 1.0) }
+
+  var body: some View {
+    ZStack {
+      Circle()
+        .stroke(color.opacity(contrast == .increased ? 0.3 : 0.15), lineWidth: lineWidth)
+
+      Circle()
+        .trim(from: 0, to: progress)
+        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+        // 視差効果を減らす設定では円弧を伸ばさず、新しい位置で直接描く。
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: progress)
+
+      VStack(spacing: 0) { center }
+        .minimumScaleFactor(0.6)
+        .padding(lineWidth + 2)
+    }
+    .frame(width: diameter, height: diameter)
+  }
+}
+
+/// 1日の摂取カロリーを目標に対する円環で示す。
+struct CalorieRingView: View {
+  let calories: Double
+  let targetCalories: Double
+
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// 目標までの残りを出すか。今日の合計では出し、期間の平均では出さない。
   var showsRemaining: Bool = false
@@ -320,7 +350,6 @@ struct CalorieRingView: View {
     return calories / targetCalories
   }
 
-  private var progress: Double { min(ratio, 1.0) }
   private var isOverTarget: Bool { ratio > 1.0 }
   private var overAmount: Double { max(calories - targetCalories, 0) }
   private var remaining: Double { max(targetCalories - calories, 0) }
@@ -366,39 +395,24 @@ struct CalorieRingView: View {
   }
 
   private func ring(showingStatus: Bool) -> some View {
-    ZStack {
-      Circle()
-        .stroke(ringColor.opacity(contrast == .increased ? 0.3 : 0.15), lineWidth: lineWidth)
+    CalorieRing(ratio: ratio, color: ringColor, isProminent: isProminent) {
+      Text(NutritionFormatter.formatCalories(calories))
+        .font(.system(isProminent ? .largeTitle : .title3, design: .rounded, weight: .bold))
+        .monospacedDigit()
+        .foregroundStyle(isOverTarget ? Color.red : Color.primary)
 
-      Circle()
-        .trim(from: 0, to: progress)
-        .stroke(ringColor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-        // 視差効果を減らす設定では円弧を伸ばさず、新しい位置で直接描く。
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: progress)
+      Text(Nutrient.calories.unit)
+        .font((isProminent ? Font.subheadline : .caption2).weight(.medium))
+        .foregroundStyle(.secondary)
 
-      VStack(spacing: 0) {
-        Text(NutritionFormatter.formatCalories(calories))
-          .font(.system(isProminent ? .largeTitle : .title3, design: .rounded, weight: .bold))
+      if showingStatus, let status = statusLabel {
+        Text(status.text)
+          .font(.system(isProminent ? .subheadline : .caption2, design: .rounded, weight: .semibold))
           .monospacedDigit()
-          .foregroundStyle(isOverTarget ? Color.red : Color.primary)
-
-        Text(Nutrient.calories.unit)
-          .font((isProminent ? Font.subheadline : .caption2).weight(.medium))
-          .foregroundStyle(.secondary)
-
-        if showingStatus, let status = statusLabel {
-          Text(status.text)
-            .font(.system(isProminent ? .subheadline : .caption2, design: .rounded, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(status.color)
-            .lineLimit(1)
-        }
+          .foregroundStyle(status.color)
+          .lineLimit(1)
       }
-      .minimumScaleFactor(0.6)
-      .padding(lineWidth + 2)
     }
-    .frame(width: diameter, height: diameter)
   }
 
   private var progressDescription: String {

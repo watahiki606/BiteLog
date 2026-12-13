@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 選んでいる日を含む1週間を並べ、日ごとの摂取カロリーを目標に対するリングで示す。
+/// 選んでいる日を含む1週間を並べ、日ごとの摂取カロリーを、消費か目標に対するリングで示す。
 ///
 /// 前後の矢印で1日ずつ動かすだけだと、今週どの日を記録したかは1日ずつ開かないと
 /// 分からない。7日を並べてリングを付ければ、日付を選ぶ操作と週の振り返りが1つで済む。
@@ -10,7 +10,8 @@ struct WeekStripView: View {
   let selectedDate: Date
   /// "yyyy-MM-dd" をキーにした、その日の摂取カロリー。
   let caloriesByDate: [String: Double]
-  let targetCalories: Double
+  /// "yyyy-MM-dd" の日の、リングが1周する量。消費の記録がある日は消費、無い日は目標
+  let fullRingCalories: (String) -> Double
   let onSelect: (Date) -> Void
 
   private var calendar: Calendar { .current }
@@ -28,7 +29,7 @@ struct WeekStripView: View {
         days: Self.days(onPage: page, calendar: calendar),
         selectedDate: selectedDate,
         caloriesByDate: caloriesByDate,
-        targetCalories: targetCalories,
+        fullRingCalories: fullRingCalories,
         onSelect: onSelect
       )
     }
@@ -107,7 +108,8 @@ struct WeekRowView: View {
   let days: [Date]
   let selectedDate: Date
   let caloriesByDate: [String: Double]
-  let targetCalories: Double
+  /// "yyyy-MM-dd" の日の、リングが1周する量。消費の記録がある日は消費、無い日は目標
+  let fullRingCalories: (String) -> Double
   let onSelect: (Date) -> Void
 
   @Environment(\.locale) private var locale
@@ -129,14 +131,16 @@ struct WeekRowView: View {
     let isSelected = calendar.isDate(day, inSameDayAs: selectedDate)
     let isToday = calendar.isDate(day, inSameDayAs: today)
     let isFuture = day > today
-    let calories = caloriesByDate[LogItemDTO.formatLogDate(day)] ?? 0
+    let logDate = LogItemDTO.formatLogDate(day)
+    let calories = caloriesByDate[logDate] ?? 0
 
     return Button {
       onSelect(day)
     } label: {
       VStack(spacing: 4) {
         DayRing(
-          weekday: weekdaySymbol(for: day), calories: calories, targetCalories: targetCalories,
+          weekday: weekdaySymbol(for: day), calories: calories,
+          fullRingCalories: fullRingCalories(logDate),
           isSelected: isSelected)
 
         Text(day.formatted(.dateTime.day().locale(locale)))
@@ -162,11 +166,11 @@ struct WeekRowView: View {
   }
 }
 
-/// 曜日を囲むリング。目標に対する摂取カロリーを円弧で示す。
+/// 曜日を囲むリング。消費か目標に対する摂取カロリーを円弧で示す。
 private struct DayRing: View {
   let weekday: String
   let calories: Double
-  let targetCalories: Double
+  let fullRingCalories: Double
   let isSelected: Bool
 
   @Environment(\.colorSchemeContrast) private var contrast
@@ -176,7 +180,7 @@ private struct DayRing: View {
   private var diameter: CGFloat { min(scaledDiameter, 46) }
   private let lineWidth: CGFloat = 4
 
-  private var ratio: Double { targetCalories > 0 ? calories / targetCalories : 0 }
+  private var ratio: Double { fullRingCalories > 0 ? calories / fullRingCalories : 0 }
   private var ringColor: Color { ratio > 1 ? .red : Nutrient.calories.color }
 
   var body: some View {

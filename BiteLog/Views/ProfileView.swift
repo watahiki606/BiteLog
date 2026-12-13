@@ -18,7 +18,8 @@ struct ProfileView: View {
   @State private var deleteErrorMessage = ""
   /// 入力画面から戻るたびに読み直す
   @State private var personal = PersonalProfile.load()
-  @AppStorage(HealthBodySync.enabledKey) private var isHealthImportOn = false
+  @AppStorage(HealthBodySync.enabledKey) private var isBodyImportOn = false
+  @AppStorage(BurnedEnergyModel.enabledKey) private var isBurnedEnergyOn = false
 
   var body: some View {
     NavigationStack {
@@ -42,13 +43,13 @@ struct ProfileView: View {
 
         if HealthBodySync.isAvailable {
           Section {
-            NavigationLink(destination: HealthImportView()) {
+            NavigationLink(destination: HealthSettingsView()) {
               SettingsRowLabel(
-                NSLocalizedString("Health", comment: "Profile health import link"),
+                NSLocalizedString("Health", comment: "Profile health settings link"),
                 systemImage: "heart.fill", color: .pink,
-                detail: isHealthImportOn
-                  ? NSLocalizedString("On", comment: "Health import on status")
-                  : NSLocalizedString("Off", comment: "Health import off status"))
+                detail: isBodyImportOn || isBurnedEnergyOn
+                  ? NSLocalizedString("On", comment: "Health on status")
+                  : NSLocalizedString("Off", comment: "Health off status"))
             }
           } header: {
             CardSectionHeader(NSLocalizedString("Connections", comment: "Profile section"))

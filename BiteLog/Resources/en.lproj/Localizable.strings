@@ -433,3 +433,14 @@
 "Importing..." = "Importing...";
 "Imported %d measurements" = "Imported %d measurements";
 "Health.NothingFound" = "No body measurements were found to import. Check in the Health settings that BiteLog is allowed to read. Only values recorded by InBody are imported.";
+
+// Calories burned
+"Calories Burned" = "Calories Burned";
+"BurnedEnergy.Description" = "BiteLog reads the calories you burn from Health and shows them next to the calories you eat.";
+"Show calories burned" = "Show Calories Burned";
+"BurnedEnergy.NothingFound" = "No calories burned were found. Check in the Health settings that BiteLog is allowed to read both Resting Energy and Active Energy.";
+"Calories.Intake" = "Calories Eaten";
+"Calories.Burned" = "Burned";
+"Calories.Resting" = "Resting";
+"Calories.Active" = "Active";
+"Calories.ComparedToBurned" = "%@ vs. Burned";
