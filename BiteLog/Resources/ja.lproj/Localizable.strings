@@ -460,17 +460,11 @@
 "Imported %d measurements" = "%d件を取り込みました";
 "Health.NothingFound" = "取り込める体組成がありませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。取り込むのは InBody が記録した値だけです。";
 
-// 消費カロリーの反映
+// 消費カロリー
 "Calories Burned" = "消費カロリー";
-"Activity.Description" = "ヘルスケアのアクティブエネルギーを読み、ふだんより多く動いた日は、増えた分を「あと何 kcal」に足します。";
-"Add activity to calories left" = "残りのカロリーに反映する";
-"Usual daily burn" = "ふだんの消費";
-"Use the average of the last 4 weeks" = "直近4週間の平均にする";
-"Activity.UsualNote" = "目標には、ふだんの生活で使う分がすでに入っていると考えて、ふだんの消費を超えた分だけを足します。0 にすると、動いて使った分をすべて足します。読んだ消費カロリーは iPhone の中だけで使います。";
-"Activity.TooFewDays" = "ふだんの消費を決めるには、7日分の記録が必要です。たまると自動で決まります。先に数字を入れることもできます。";
-"Activity.NothingFound" = "消費カロリーの記録が見つかりませんでした。ヘルスケアの設定で BiteLog に読み取りを許可しているか確かめてください。";
-"Goal %1$@ + activity %2$@ kcal" = "目標 %1$@ + 活動 %2$@ kcal";
-"Burned %1$@ · Usual %2$@ kcal" = "消費 %1$@ · ふだん %2$@ kcal";
-"Goal %@ kcal" = "目標 %@ kcal";
-"No calories burned recorded" = "消費の記録なし";
-"Activity.TooFewDaysForAverage" = "平均を出すには、7日分の記録が必要です。数字は手で入れることもできます。";
+"BurnedEnergy.Description" = "ヘルスケアの消費カロリーを読み、記録の画面で摂取カロリーと並べます。";
+"Show calories burned" = "消費カロリーを表示する";
+"BurnedEnergy.NothingFound" = "消費カロリーの記録が見つかりませんでした。ヘルスケアの設定で、BiteLog に「安静時消費エネルギー」と「アクティブエネルギー」の両方の読み取りを許可しているか確かめてください。";
+"Calories.Intake" = "摂取";
+"Calories.Burned" = "消費";
+"Calories.Difference" = "差";

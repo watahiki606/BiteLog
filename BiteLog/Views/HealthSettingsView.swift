@@ -9,7 +9,7 @@ struct HealthSettingsView: View {
   var body: some View {
     Form {
       BodyImportSection()
-      ActivityCreditSection()
+      BurnedEnergySection()
     }
     .navigationTitle(NSLocalizedString("Health", comment: "Health settings screen title"))
   }
@@ -85,72 +85,25 @@ private struct BodyImportSection: View {
   }
 }
 
-/// 消費カロリーを、その日に食べられる量へ反映するか。ふだんの消費もここで直す。
-private struct ActivityCreditSection: View {
-  @ObservedObject private var model = ActivityCreditModel.shared
-  @State private var usualText = ""
-  @FocusState private var isEditingUsual: Bool
+/// ヘルスケアの消費カロリーを、記録の画面に出すか。
+private struct BurnedEnergySection: View {
+  @ObservedObject private var model = BurnedEnergyModel.shared
   @State private var isWorking = false
   @State private var message: String?
 
   var body: some View {
     Section {
-      Text(NSLocalizedString("Activity.Description", comment: "Activity credit description"))
+      Text(NSLocalizedString("BurnedEnergy.Description", comment: "Burned energy description"))
       Toggle(
-        NSLocalizedString("Add activity to calories left", comment: "Activity credit toggle"),
+        NSLocalizedString("Show calories burned", comment: "Burned energy toggle"),
         isOn: Binding(get: { model.isEnabled }, set: change)
       )
       .disabled(isWorking)
-
-      if model.isEnabled {
-        HStack {
-          Text(NSLocalizedString("Usual daily burn", comment: "Usual active energy"))
-          Spacer()
-          TextField("-", text: $usualText)
-            .keyboardType(.numberPad)
-            .focused($isEditingUsual)
-            .multilineTextAlignment(.trailing)
-            .monospacedDigit()
-            .frame(maxWidth: 80)
-            .accessibilityLabel(NSLocalizedString("Usual daily burn", comment: "Usual active energy"))
-          Text("kcal")
-            .foregroundStyle(.secondary)
-        }
-        Button(
-          NSLocalizedString("Use the average of the last 4 weeks", comment: "Reset usual burn"),
-          action: resetUsual
-        )
-        .disabled(isWorking)
-      }
     } header: {
-      Text(NSLocalizedString("Calories Burned", comment: "Activity credit section"))
+      Text(NSLocalizedString("Calories Burned", comment: "Burned energy section"))
     } footer: {
-      VStack(alignment: .leading, spacing: 8) {
-        if let message { Text(message) }
-        if model.isEnabled {
-          Text(NSLocalizedString("Activity.UsualNote", comment: "What the usual burn means"))
-        }
-      }
+      if let message { Text(message) }
     }
-    .onAppear(perform: showUsual)
-    .onChange(of: model.usual) { showUsual() }
-    .onChange(of: isEditingUsual) { _, isEditing in
-      if !isEditing { commitUsual() }
-    }
-    .onDisappear(perform: commitUsual)
-  }
-
-  private func showUsual() {
-    usualText = model.usual.map(NutritionFormatter.formatCalories) ?? ""
-  }
-
-  /// 入力を終えてから保存する。1文字ごとに保存すると、消している途中の「4」が残る。
-  /// 空欄のまま終えたら、今の値に戻す
-  private func commitUsual() {
-    if model.isEnabled, let value = Double(usualText), value != model.usual {
-      model.setUsual(value)
-    }
-    showUsual()
   }
 
   private func change(_ newValue: Bool) {
@@ -159,34 +112,13 @@ private struct ActivityCreditSection: View {
       model.disable()
       return
     }
-    run {
-      switch try await model.enable() {
-      case .ready: return nil
-      case .tooFewDays:
-        return NSLocalizedString("Activity.TooFewDays", comment: "Not enough days to average")
-      case .nothing:
-        return NSLocalizedString("Activity.NothingFound", comment: "No active energy readable")
-      }
-    }
-  }
-
-  private func resetUsual() {
-    run {
-      guard try await model.resetUsualToRecentAverage() else {
-        return NSLocalizedString(
-          "Activity.TooFewDaysForAverage", comment: "Not enough days to average on request")
-      }
-      // 平均が今の値と同じでも、書きかけの文字を平均に戻す
-      showUsual()
-      return nil
-    }
-  }
-
-  private func run(_ work: @escaping () async throws -> String?) {
     isWorking = true
     Task {
       do {
-        message = try await work()
+        if try await !model.enable() {
+          message = NSLocalizedString(
+            "BurnedEnergy.NothingFound", comment: "No burned energy readable")
+        }
       } catch {
         message = error.localizedDescription
       }

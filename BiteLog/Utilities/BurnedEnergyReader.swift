@@ -1,26 +1,34 @@
 import Foundation
 import HealthKit
 
-/// ヘルスケアのアクティブエネルギーの読み取り。実物は `HealthKitActiveEnergyReader`。
+/// 1日の消費カロリーの内訳。ヘルスケアはこの2つを別々に記録する。
+enum BurnedEnergyPart: CaseIterable {
+  /// 安静時消費エネルギー。基礎代謝にあたる
+  case resting
+  /// アクティブエネルギー。動いて使った分
+  case active
+}
+
+/// ヘルスケアの消費カロリーの読み取り。実物は `HealthKitBurnedEnergyReader`。
 /// HealthKit に触らずに計算の流れを確かめられるように切っている。
-protocol ActiveEnergyReading {
+protocol BurnedEnergyReading {
   func requestAuthorization() async throws
   /// `from` の日から `to` の日までの、1日ごとの合計 (kcal)。キーは日の始まり。記録の無い日は入らない
-  func dailyTotals(from: Date, to: Date) async throws -> [Date: Double]
+  func dailyTotals(of part: BurnedEnergyPart, from: Date, to: Date) async throws -> [Date: Double]
 }
 
 /// 読むだけで、ヘルスケアには何も書かない。
-struct HealthKitActiveEnergyReader: ActiveEnergyReading {
+struct HealthKitBurnedEnergyReader: BurnedEnergyReading {
   private let store = HKHealthStore()
-  private let type = HKQuantityType(.activeEnergyBurned)
 
   func requestAuthorization() async throws {
-    try await store.requestAuthorization(toShare: [], read: [type])
+    try await store.requestAuthorization(
+      toShare: [], read: Set(BurnedEnergyPart.allCases.map(Self.quantityType)))
   }
 
   /// サンプルを自分で足さず、HealthKit の集計を使う。
   /// iPhone と Apple Watch が同じ時間を両方記録していても、集計なら重ねて数えない。
-  func dailyTotals(from: Date, to: Date) async throws -> [Date: Double] {
+  func dailyTotals(of part: BurnedEnergyPart, from: Date, to: Date) async throws -> [Date: Double] {
     let calendar = Calendar.current
     let start = calendar.startOfDay(for: from)
     guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: to))
@@ -28,7 +36,8 @@ struct HealthKitActiveEnergyReader: ActiveEnergyReading {
 
     let descriptor = HKStatisticsCollectionQueryDescriptor(
       predicate: .quantitySample(
-        type: type, predicate: HKQuery.predicateForSamples(withStart: start, end: end)),
+        type: Self.quantityType(part),
+        predicate: HKQuery.predicateForSamples(withStart: start, end: end)),
       options: .cumulativeSum,
       anchorDate: start,
       intervalComponents: DateComponents(day: 1))
@@ -40,5 +49,12 @@ struct HealthKitActiveEnergyReader: ActiveEnergyReading {
         day.sumQuantity()?.doubleValue(for: .kilocalorie())
     }
     return totals
+  }
+
+  private static func quantityType(_ part: BurnedEnergyPart) -> HKQuantityType {
+    switch part {
+    case .resting: return HKQuantityType(.basalEnergyBurned)
+    case .active: return HKQuantityType(.activeEnergyBurned)
+    }
   }
 }

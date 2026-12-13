@@ -19,7 +19,7 @@ struct ProfileView: View {
   /// 入力画面から戻るたびに読み直す
   @State private var personal = PersonalProfile.load()
   @AppStorage(HealthBodySync.enabledKey) private var isBodyImportOn = false
-  @AppStorage(ActivityCreditModel.enabledKey) private var isActivityCreditOn = false
+  @AppStorage(BurnedEnergyModel.enabledKey) private var isBurnedEnergyOn = false
 
   var body: some View {
     NavigationStack {
@@ -47,7 +47,7 @@ struct ProfileView: View {
               SettingsRowLabel(
                 NSLocalizedString("Health", comment: "Profile health settings link"),
                 systemImage: "heart.fill", color: .pink,
-                detail: isBodyImportOn || isActivityCreditOn
+                detail: isBodyImportOn || isBurnedEnergyOn
                   ? NSLocalizedString("On", comment: "Health on status")
                   : NSLocalizedString("Off", comment: "Health off status"))
             }

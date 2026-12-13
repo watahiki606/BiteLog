@@ -10,7 +10,7 @@ struct DayContentView: View {
   @EnvironmentObject private var nutritionGoalsManager: NutritionGoalsManager
   @Environment(\.scenePhase) private var scenePhase
   @StateObject private var bodyComposition = BodyCompositionModel()
-  @ObservedObject private var activityCredit = ActivityCreditModel.shared
+  @ObservedObject private var burnedEnergy = BurnedEnergyModel.shared
 
   /// 日ごとの記録。表示中の日と、先に読んでおいた前後の日を持つ。キーが無い日はまだ読んでいない
   @State private var logItemsByDate: [String: [LogItemDTO]] = [:]
@@ -106,7 +106,7 @@ struct DayContentView: View {
       await loadWeekSummaries()
     }
     .task(id: weekTaskID) {
-      await loadActivity()
+      await loadBurnedEnergy()
     }
     // 記録が足されたり直されたりしたら、先に読んでおいた前後の日を捨てる。
     // 編集で別の日へ移った記録が、移る前の日に残って見える
@@ -121,7 +121,7 @@ struct DayContentView: View {
     .onChange(of: scenePhase) { _, phase in
       guard phase == .active else { return }
       Task { await bodyComposition.load(date: date) }
-      Task { await loadActivity() }
+      Task { await loadBurnedEnergy() }
     }
     .operationFailureAlert($bodyComposition.deleteFailure)
     .onReceive(NotificationCenter.default.publisher(for: .allDataDeleted)) { _ in
@@ -158,7 +158,7 @@ struct DayContentView: View {
     .environment(\.editMode, $editMode)
     .refreshable {
       await loadLogItems()
-      await loadActivity()
+      await loadBurnedEnergy()
     }
     .sensoryFeedback(.impact, trigger: deletedCount)
   }
@@ -170,9 +170,7 @@ struct DayContentView: View {
       WeekStripView(
         selectedDate: date,
         caloriesByDate: weekCalories,
-        targetCalories: { logDate in
-          nutritionGoalsManager.targetCalories + (activityCredit.day(on: logDate)?.added ?? 0)
-        },
+        fullRingCalories: { burnedEnergy.burned(on: $0) ?? nutritionGoalsManager.targetCalories },
         onSelect: onSelectDate
       )
       .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -234,7 +232,7 @@ struct DayContentView: View {
       showsAllNutrients: $showsAllNutrients,
       addedTotals: shown,
       referenceGoals: DietaryReferenceIntakes.goalsForSavedProfile(),
-      activity: activityCredit.day(on: logDate)
+      burned: burnedEnergy.burned(on: logDate)
     )
     .redacted(reason: totals == nil ? .placeholder : [])
   }
@@ -501,9 +499,9 @@ struct DayContentView: View {
     return (from, to)
   }
 
-  private func loadActivity() async {
+  private func loadBurnedEnergy() async {
     guard let (from, to) = nearbyWeeks else { return }
-    await activityCredit.refreshIfEnabled(from: from, to: to)
+    await burnedEnergy.refreshIfEnabled(from: from, to: to)
   }
 
   private func copyPreviousDayMeals(for mealType: MealType) async {
