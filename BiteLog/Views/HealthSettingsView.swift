@@ -89,6 +89,7 @@ private struct BodyImportSection: View {
 private struct ActivityCreditSection: View {
   @ObservedObject private var model = ActivityCreditModel.shared
   @State private var usualText = ""
+  @FocusState private var isEditingUsual: Bool
   @State private var isWorking = false
   @State private var message: String?
 
@@ -107,6 +108,7 @@ private struct ActivityCreditSection: View {
           Spacer()
           TextField("-", text: $usualText)
             .keyboardType(.numberPad)
+            .focused($isEditingUsual)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             .frame(maxWidth: 80)
@@ -130,17 +132,25 @@ private struct ActivityCreditSection: View {
         }
       }
     }
-    .onAppear { showUsual(model.usual) }
-    .onChange(of: model.usual) { _, usual in showUsual(usual) }
-    .onChange(of: usualText) { _, text in
-      guard let value = Double(text), value >= 0, value != model.usual else { return }
-      model.setUsual(value)
+    .onAppear(perform: showUsual)
+    .onChange(of: model.usual) { showUsual() }
+    .onChange(of: isEditingUsual) { _, isEditing in
+      if !isEditing { commitUsual() }
     }
+    .onDisappear(perform: commitUsual)
   }
 
-  private func showUsual(_ usual: Double?) {
-    guard Double(usualText) != usual else { return }
-    usualText = usual.map(NutritionFormatter.formatCalories) ?? ""
+  private func showUsual() {
+    usualText = model.usual.map(NutritionFormatter.formatCalories) ?? ""
+  }
+
+  /// 入力を終えてから保存する。1文字ごとに保存すると、消している途中の「4」が残る。
+  /// 空欄のまま終えたら、今の値に戻す
+  private func commitUsual() {
+    if model.isEnabled, let value = Double(usualText), value != model.usual {
+      model.setUsual(value)
+    }
+    showUsual()
   }
 
   private func change(_ newValue: Bool) {
@@ -152,7 +162,8 @@ private struct ActivityCreditSection: View {
     run {
       switch try await model.enable() {
       case .ready: return nil
-      case .tooFewDays: return Self.tooFewDaysMessage
+      case .tooFewDays:
+        return NSLocalizedString("Activity.TooFewDays", comment: "Not enough days to average")
       case .nothing:
         return NSLocalizedString("Activity.NothingFound", comment: "No active energy readable")
       }
@@ -161,12 +172,14 @@ private struct ActivityCreditSection: View {
 
   private func resetUsual() {
     run {
-      try await model.resetUsualToRecentAverage() ? nil : Self.tooFewDaysMessage
+      guard try await model.resetUsualToRecentAverage() else {
+        return NSLocalizedString(
+          "Activity.TooFewDaysForAverage", comment: "Not enough days to average on request")
+      }
+      // 平均が今の値と同じでも、書きかけの文字を平均に戻す
+      showUsual()
+      return nil
     }
-  }
-
-  private static var tooFewDaysMessage: String {
-    NSLocalizedString("Activity.TooFewDays", comment: "Not enough days to average")
   }
 
   private func run(_ work: @escaping () async throws -> String?) {

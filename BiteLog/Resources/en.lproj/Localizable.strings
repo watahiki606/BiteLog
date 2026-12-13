@@ -447,3 +447,4 @@
 "Burned %1$@ · Usual %2$@ kcal" = "Burned %1$@ · Usual %2$@ kcal";
 "Goal %@ kcal" = "Goal %@ kcal";
 "No calories burned recorded" = "No Calories Burned Recorded";
+"Activity.TooFewDaysForAverage" = "The average takes 7 days of data. You can also enter a number yourself.";

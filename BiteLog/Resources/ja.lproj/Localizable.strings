@@ -473,3 +473,4 @@
 "Burned %1$@ · Usual %2$@ kcal" = "消費 %1$@ · ふだん %2$@ kcal";
 "Goal %@ kcal" = "目標 %@ kcal";
 "No calories burned recorded" = "消費の記録なし";
+"Activity.TooFewDaysForAverage" = "平均を出すには、7日分の記録が必要です。数字は手で入れることもできます。";
