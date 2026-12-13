@@ -1,6 +1,6 @@
 Health integration
 
-BiteLog reads two kinds of data from Apple Health. Each has its own switch, is optional, and is off by default. Every other part of the app works without them. BiteLog only reads from Health. It never writes to Health.
+BiteLog reads two kinds of data from Apple Health and writes one kind. Each has its own switch, is optional, and is off by default. Every other part of the app works without them.
 
 Where to find it: Profile tab > Health. Turning on a switch shows the iOS Health permission sheet.
 
@@ -16,5 +16,12 @@ Calories burned ("Show Calories Burned")
 - BiteLog reads resting energy and active energy. On the Log screen, the Daily Total card shows calories eaten inside the ring, with resting, active, and total calories burned below it.
 - On days without both values, the card shows progress toward the calorie goal instead.
 - These values are only shown on the device. They are not stored by BiteLog and are not sent to our server.
+
+Meal nutrition ("Write to Health")
+
+- BiteLog writes the calories and nutrients of the meals the user logs in BiteLog, with the food name. Nutrients without a matching Health type are not written.
+- Only meals logged from the day the switch is turned on are written. "Write past records too" adds earlier meals.
+- Editing or deleting a meal in BiteLog updates or removes the values it wrote. Turning the switch off asks whether to keep or delete them.
+- BiteLog does not request read access to nutrition data. It only reads back the values it wrote itself.
 
 Health data is not used for advertising and is not shared with third parties.
