@@ -436,7 +436,7 @@
 
 // Writing to Health
 "Meal Nutrition" = "Meal Nutrition";
-"NutritionWrite.Description" = "Writes the calories, protein, fat, carbohydrates, vitamins and other nutrients of your logged meals to Health, together with the food name. Editing or deleting a record changes the values in Health too.";
+"NutritionWrite.Description" = "Writes the nutrition of your logged meals to Health, together with the food name. Editing or deleting a record changes the values in Health too.";
 "Write to Health" = "Write to Health";
 "Write past records too" = "Write past records too";
 "Updating Health..." = "Updating Health...";

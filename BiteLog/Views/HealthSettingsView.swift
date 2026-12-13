@@ -158,29 +158,23 @@ private struct NutritionWriteSection: View {
         Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
       }
 
-      if case .since = sync.range {
+      if sync.isWorking {
+        ProgressView(value: sync.progress ?? 0) {
+          Text(NSLocalizedString("Updating Health...", comment: "Nutrition writing progress"))
+        }
+      } else if case .since = sync.range {
         Button(NSLocalizedString("Write past records too", comment: "Backfill nutrition")) {
           perform { try await sync.includePast() }
         }
-        .disabled(sync.isWorking)
       }
     } header: {
       Text(NSLocalizedString("Meal Nutrition", comment: "Nutrition writing section"))
     } footer: {
-      footer
-    }
-  }
-
-  @ViewBuilder
-  private var footer: some View {
-    if sync.isWorking {
-      ProgressView(value: sync.progress ?? 0) {
-        Text(NSLocalizedString("Updating Health...", comment: "Nutrition writing progress"))
+      if let message {
+        Text(message)
+      } else if let range = sync.range {
+        Text(status(range))
       }
-    } else if let message {
-      Text(message)
-    } else if let range = sync.range {
-      Text(status(range))
     }
   }
 
