@@ -186,10 +186,8 @@ struct BurnedEnergyModelTests {
   @Test func 差は画面に出ている摂取と消費の引き算に合う() {
     // 丸める前の差は -457.2 だが、画面の 1642 と 2100 の差は -458
     let burned = BurnedEnergy(resting: 1530, active: 569.6)
-    #expect(CalorieBalance(intake: 1642.4, burned: burned).differenceText.contains("−458"))
-    #expect(CalorieBalance(intake: 2500, burned: burned).differenceText.contains("+400"))
-    #expect(
-      CalorieBalance(intake: 2100, burned: burned).differenceText
-        == NSLocalizedString("Calories.SameAsBurned", comment: ""))
+    #expect(CalorieBalance(intake: 1642.4, burned: burned).differenceText == "−458")
+    #expect(CalorieBalance(intake: 2500, burned: burned).differenceText == "+400")
+    #expect(CalorieBalance(intake: 2100, burned: burned).differenceText == "0")
   }
 }

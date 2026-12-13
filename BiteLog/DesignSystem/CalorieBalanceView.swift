@@ -11,14 +11,10 @@ struct CalorieBalance {
   var isOver: Bool { difference > 0 }
   var ratio: Double { burned.total > 0 ? intake / Double(burned.total) : 0 }
 
-  /// 「消費より −458」。何と比べた差なのかを、数字と一緒に言う
+  /// 「−458」「+150」
   var differenceText: String {
-    if difference == 0 {
-      return NSLocalizedString("Calories.SameAsBurned", comment: "Intake equals burned")
-    }
-    return String(
-      format: NSLocalizedString("Calories.ComparedToBurned", comment: "Intake minus burned"),
-      (difference > 0 ? "+" : "−") + String(difference.magnitude))
+    if difference == 0 { return "0" }
+    return (difference > 0 ? "+" : "−") + String(difference.magnitude)
   }
 }
 
@@ -46,7 +42,10 @@ struct CalorieBalanceView: View {
     .accessibilityLabel(
       [
         "\(Self.intakeName) \(NutritionFormatter.formatCalories(balance.intake)) kcal",
-        balance.differenceText,
+        // 読み上げでは配置も色も伝わらないので、何と比べた差かを言葉で添える
+        String(
+          format: NSLocalizedString("Calories.ComparedToBurned", comment: "Intake minus burned"),
+          balance.differenceText),
         "\(BurnedEnergySum.totalName) \(balance.burned.total) kcal",
         "\(BurnedEnergySum.restingName) \(balance.burned.resting) kcal",
         "\(BurnedEnergySum.activeName) \(balance.burned.active) kcal",
