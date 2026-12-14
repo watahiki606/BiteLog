@@ -65,6 +65,31 @@ enum HealthNutrition {
     return quantities
   }
 
+  /// `stored` を足した量が、`total` の量と同じか。保存と足し算の誤差は許す
+  static func isTotal(
+    _ total: NutrientAmounts, of stored: [StoredHealthNutrition],
+    types: Set<HKQuantityTypeIdentifier>
+  ) -> Bool {
+    let wanted = quantities(in: total)
+    let storedByType = Dictionary(grouping: stored, by: \.sample.key.type)
+    return types.allSatisfy { type in
+      let unit = baseUnit(of: type)
+      let sum = (storedByType[type] ?? []).reduce(0) {
+        $0 + $1.sample.quantity.doubleValue(for: unit)
+      }
+      return isSameAmount(wanted[type]?.doubleValue(for: unit) ?? 0, sum)
+    }
+  }
+
+  /// 同じ項目どうしの量を比べるときの単位
+  static func baseUnit(of type: HKQuantityTypeIdentifier) -> HKUnit {
+    type == .dietaryEnergyConsumed ? .kilocalorie() : .gram()
+  }
+
+  static func isSameAmount(_ lhs: Double, _ rhs: Double) -> Bool {
+    abs(lhs - rhs) <= max(abs(lhs), abs(rhs)) * 1e-6
+  }
+
   /// 書く先の意味に合わせた量。単位は栄養素の定義のまま
   private static func amount(of nutrient: NutrientID, in amounts: NutrientAmounts) -> Double? {
     switch nutrient {
@@ -121,11 +146,11 @@ struct HealthNutritionSample {
 
   /// 書き直さなくてよいか。値は保存で丸められるので、誤差を許して比べる
   func hasSameContent(as other: HealthNutritionSample) -> Bool {
-    let unit: HKUnit = key.type == .dietaryEnergyConsumed ? .kilocalorie() : .gram()
-    let value = quantity.doubleValue(for: unit)
+    let unit = HealthNutrition.baseUnit(of: key.type)
     return key == other.key && logDate == other.logDate && foodName == other.foodName
       && abs(date.timeIntervalSince(other.date)) < 1
-      && abs(value - other.quantity.doubleValue(for: unit)) <= value * 1e-6
+      && HealthNutrition.isSameAmount(
+        quantity.doubleValue(for: unit), other.quantity.doubleValue(for: unit))
   }
 }
 

@@ -256,6 +256,90 @@ struct HealthNutritionSyncTests {
     #expect(world.calories == [260])
   }
 
+  @Test func 別のアカウントに替わったら_前の人の値に触らず書き込みを止める() async throws {
+    let world = World()
+    world.source.items = [Self.item(day: 0)]
+    _ = try await world.sync.enable()
+
+    world.account.userID = "user-b"
+    world.source.items = [Self.item(day: 0, calories: 999)]
+    try await world.change(0)
+    world.sync.resume()
+    try await world.settle()
+
+    #expect(world.calories == [200])
+    #expect(world.sync.range == nil)
+  }
+
+  @Test func サインアウトしている間は書かず_同じ人が戻れば続ける() async throws {
+    let world = World()
+    _ = try await world.sync.enable()
+
+    world.account.userID = nil
+    world.source.items = [Self.item(day: 0)]
+    world.sync.resume()
+    try await world.change(0)
+    #expect(world.store.entries.isEmpty)
+
+    world.account.userID = "user-a"
+    try await world.change(0)
+    #expect(world.calories == [200])
+  }
+
+  // MARK: - 読む量
+
+  @Test func 合計が同じ日は_記録を読み直さない() async throws {
+    let world = World()
+    let changed = UUID()
+    world.source.items = [Self.item(day: -2), Self.item(id: changed, day: -3)]
+    _ = try await world.sync.enable()
+    try await world.sync.includePast()
+    world.source.daysRead = []
+
+    world.source.items[1] = Self.item(id: changed, day: -3, calories: 480)
+    world.sync.recordsChanged()
+    try await world.settle()
+
+    #expect(world.source.daysRead == [Self.logDate(-3)])
+    #expect(world.calories == [200, 480])
+  }
+
+  @Test func 何年も記録の無い期間があっても_その前の記録まで書く() async throws {
+    let world = World()
+    world.source.items = [Self.item(day: 0), Self.item(day: -1500), Self.item(day: -1501)]
+    _ = try await world.sync.enable()
+
+    try await world.sync.includePast()
+
+    #expect(world.calories == [200, 200, 200])
+  }
+
+  @Test func 合計から漏れた日でも_記録が残っていれば消さない() async throws {
+    let world = World()
+    world.source.items = [Self.item(day: 0), Self.item(day: -5)]
+    _ = try await world.sync.enable()
+    try await world.sync.includePast()
+
+    world.source.daysMissingFromSummary = [Self.logDate(-5)]
+    world.sync.recordsChanged()
+    try await world.settle()
+
+    #expect(world.calories == [200, 200])
+  }
+
+  @Test func 許可された項目が増えたら_同じ日のうちでも書き足す() async throws {
+    let world = World()
+    world.store.writable = [.dietaryEnergyConsumed]
+    world.source.items = [Self.item(day: 0)]
+    _ = try await world.sync.enable()
+
+    world.store.writable = [.dietaryEnergyConsumed, .dietaryProtein]
+    world.sync.resume()
+    try await world.settle()
+
+    #expect(world.types == [.dietaryEnergyConsumed, .dietaryProtein])
+  }
+
   // MARK: - 途中で終わったとき
 
   @Test func 通信に失敗した日は_次に開いたときにそろえる() async throws {
@@ -356,28 +440,40 @@ struct HealthNutritionSyncTests {
         portionUnit: "食"))
   }
 
+  private final class Account {
+    var userID: String? = "user-a"
+  }
+
   @MainActor
   private struct World {
     let store: FakeStore
     let source: FakeSource
     let defaults: UserDefaults
+    let account: Account
     let sync: HealthNutritionSync
 
     init() {
       self.init(
         store: FakeStore(), source: FakeSource(),
-        defaults: UserDefaults(suiteName: "HealthNutritionSyncTests-\(UUID().uuidString)")!)
+        defaults: UserDefaults(suiteName: "HealthNutritionSyncTests-\(UUID().uuidString)")!,
+        account: Account())
     }
 
-    private init(store: FakeStore, source: FakeSource, defaults: UserDefaults) {
+    private init(
+      store: FakeStore, source: FakeSource, defaults: UserDefaults, account: Account
+    ) {
       self.store = store
       self.source = source
       self.defaults = defaults
-      sync = HealthNutritionSync(store: store, source: source, defaults: defaults)
+      self.account = account
+      sync = HealthNutritionSync(
+        store: store, source: source, defaults: defaults, currentUserID: { account.userID })
     }
 
     /// 端末に残した状態だけを引き継いで、アプリを開き直す
-    func reopened() -> World { World(store: store, source: source, defaults: defaults) }
+    func reopened() -> World { 
+      World(store: store, source: source, defaults: defaults, account: account)
+    }
 
     func change(_ day: Int) async throws {
       sync.dayChanged(HealthNutritionSyncTests.logDate(day))
@@ -394,27 +490,52 @@ struct HealthNutritionSyncTests {
     var types: Set<HKQuantityTypeIdentifier> { Set(store.entries.map(\.sample.key.type)) }
   }
 
+  /// サーバーの代わり。合計は、サーバーと同じく日と食事ごとに足して返す
   private final class FakeSource: LogItemSource {
     var items: [LogItemDTO] = []
     var failure: Error?
     var fetchCount = 0
+    /// 記録そのものを読んだ日
+    var daysRead: [String] = []
+    /// 合計に入れずに返す日。読んでいる間に記録が増減して、合計から漏れた場合に当たる
+    var daysMissingFromSummary: Set<String> = []
     var afterFetch: (@MainActor () -> Void)?
 
+    @MainActor
     func fetchLogItems(logDate: String) async throws -> [LogItemDTO] {
-      try await fetch { $0 == logDate }
-    }
-
-    func fetchLogItems(since logDate: String?) async throws -> [LogItemDTO] {
-      try await fetch { day in logDate.map { day >= $0 } ?? true }
+      try fetch()
+      daysRead.append(logDate)
+      let result = items.filter { $0.logDate == logDate }
+      afterFetch?()
+      return result
     }
 
     @MainActor
-    private func fetch(_ matches: (String) -> Bool) async throws -> [LogItemDTO] {
+    func fetchDailySummary(from: String, to: String) async throws -> [DaySummaryDTO] {
+      try fetch()
+      let days = Dictionary(
+        grouping: items.filter { (from...to).contains($0.logDate) }, by: \.logDate)
+      return try days.filter { !daysMissingFromSummary.contains($0.key) }.map { day, items in
+        let total = items.map(\.nutritionValues).reduce(.zero, +)
+        var body: [String: Any] = [
+          "logDate": day, "mealType": "Lunch", "itemCount": items.count,
+        ]
+        for id in NutrientID.allCases { body[id.rawValue] = total.amounts[id] }
+        return try JSONDecoder().decode(
+          DaySummaryDTO.self, from: JSONSerialization.data(withJSONObject: body))
+      }
+    }
+
+    @MainActor
+    func fetchLogDate(newestOffset offset: Int) async throws -> String? {
+      try fetch()
+      let sorted = items.sorted { $0.timestamp > $1.timestamp }
+      return sorted.indices.contains(offset) ? sorted[offset].logDate : nil
+    }
+
+    private func fetch() throws {
       fetchCount += 1
       if let failure { throw failure }
-      let result = items.filter { matches($0.logDate) }
-      afterFetch?()
-      return result
     }
   }
 

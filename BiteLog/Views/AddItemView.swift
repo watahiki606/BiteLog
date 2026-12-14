@@ -402,6 +402,7 @@ struct AddItemView: View {
 
     do {
       _ = try await APIClient.shared.createLogItem(dto)
+      HealthNutritionSync.shared.dayChanged(dto.logDate)
     } catch {
       // 握りつぶすと、保存されていないのに記録したつもりになれてしまう。
       print("AddItemView addFoodItem error: \(error)")
@@ -437,6 +438,7 @@ struct AddItemView: View {
 
     do {
       try await APIClient.shared.deleteLogItem(id: latest.logItemID)
+      HealthNutritionSync.shared.dayChanged(LogItemDTO.formatLogDate(date))
     } catch {
       undoFailure = .deleting(error)
       return

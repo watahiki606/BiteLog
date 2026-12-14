@@ -134,13 +134,14 @@ struct ImportCSVView: View {
                 importDuration = endTime.timeIntervalSince(startTime)
                 importedRowCount = importResult
                 importCompleted = true
-                HealthNutritionSync.shared.recordsChanged()
               }
             } catch let error as CSVImportError {
               await handleImportError(error)
             } catch {
               await handleImportError(error)
             }
+            // 分けて送るので、途中で失敗しても、そこまでの記録は増えている
+            await HealthNutritionSync.shared.recordsChanged()
           }
 
         case .failure(let error):

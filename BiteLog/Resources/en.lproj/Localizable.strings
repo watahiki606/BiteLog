@@ -440,6 +440,8 @@
 "Write to Health" = "Write to Health";
 "Write past records too" = "Write past records too";
 "Updating Health..." = "Updating Health...";
+"Deleting from Health..." = "Deleting from Health...";
+"NutritionWrite.DeleteNotAllowed" = "BiteLog cannot delete items it is not allowed to write. If any values remain, choose BiteLog under Apps in Health to delete them.";
 "NutritionWrite.Status.All" = "All records are written, including past ones.";
 "NutritionWrite.Status.Since" = "Records from %@ onward are written.";
 "NutritionWrite.NotAllowed" = "BiteLog is not allowed to write to Health. Allow it to write nutrition data in the Health settings.";

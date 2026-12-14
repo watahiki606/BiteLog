@@ -205,6 +205,12 @@ final class APIClient {
     return resp.items
   }
 
+  /// 時刻の新しい順に数えて `offset` 番目の記録の日。そこまで記録が無ければ nil
+  func fetchLogDate(newestOffset offset: Int) async throws -> String? {
+    let resp: LogItemListResponse = try await request(path: "/api/log-items?limit=1&offset=\(offset)")
+    return resp.items.first?.logDate
+  }
+
   /// 統計タブの期間集計用。日付×食事タイプごとの栄養合計をサーバ側で集計して取得する。
   /// from/to はともに "yyyy-MM-dd"（両端含む）。
   /// 日次の栄養合計と体組成平均。サーバー側でマージ済みのものを受け取る。
@@ -336,15 +342,6 @@ final class APIClient {
 
   /// 全 LogItem を取得（CSV エクスポート用）
   func fetchAllLogItems() async throws -> [LogItemDTO] {
-    try await fetchLogItems(since: nil)
-  }
-
-  /// `logDate` 以降の記録を、新しい順に取る。nil ならすべて。
-  ///
-  /// サーバーは時刻の新しい順に返す。時刻と記録の日は時間帯のぶんだけずれることがあるので、
-  /// 2日ぶん余分に読んでから日で絞る
-  func fetchLogItems(since logDate: String?) async throws -> [LogItemDTO] {
-    let oldest = logDate.flatMap(LogItemDTO.day(fromLogDate:)).map { $0 - 2 * 24 * 60 * 60 }
     var all: [LogItemDTO] = []
     var offset = 0
     let pageSize = 500
@@ -354,10 +351,8 @@ final class APIClient {
       )
       all.append(contentsOf: resp.items)
       if resp.items.count < pageSize { break }
-      if let oldest, let last = resp.items.last, last.timestamp < oldest { break }
       offset += pageSize
     }
-    guard let logDate else { return all }
-    return all.filter { $0.logDate >= logDate }
+    return all
   }
 }

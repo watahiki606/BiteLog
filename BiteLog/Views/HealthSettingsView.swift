@@ -131,6 +131,8 @@ private struct BurnedEnergySection: View {
 /// 食事の記録の栄養を、ヘルスケアに書き込むか。
 private struct NutritionWriteSection: View {
   @ObservedObject private var sync = HealthNutritionSync.shared
+  /// 設定アプリで許可を変えて戻ってきたら、下の説明を出し直す
+  @Environment(\.scenePhase) private var scenePhase
   @State private var isConfirmingOff = false
   @State private var message: String?
 
@@ -141,7 +143,7 @@ private struct NutritionWriteSection: View {
         NSLocalizedString("Write to Health", comment: "Nutrition writing toggle"),
         isOn: Binding(get: { sync.range != nil }, set: change)
       )
-      .disabled(sync.isWorking)
+      .disabled(sync.work != nil)
       .confirmationDialog(
         NSLocalizedString("NutritionWrite.Off.Title", comment: "Turning off nutrition writing"),
         isPresented: $isConfirmingOff, titleVisibility: .visible
@@ -158,9 +160,14 @@ private struct NutritionWriteSection: View {
         Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
       }
 
-      if sync.isWorking {
+      if sync.work == .writing {
         ProgressView(value: sync.progress ?? 0) {
           Text(NSLocalizedString("Updating Health...", comment: "Nutrition writing progress"))
+        }
+      } else if sync.work == .deleting {
+        HStack(spacing: 8) {
+          ProgressView()
+          Text(NSLocalizedString("Deleting from Health...", comment: "Nutrition deleting progress"))
         }
       } else if case .since = sync.range {
         Button(NSLocalizedString("Write past records too", comment: "Backfill nutrition")) {
@@ -174,11 +181,13 @@ private struct NutritionWriteSection: View {
         Text(message)
       } else if let range = sync.range {
         Text(status(range))
+          .id(scenePhase)
       }
     }
   }
 
   private func status(_ range: HealthNutritionSync.Range) -> String {
+    guard sync.isPermitted else { return notAllowed }
     switch range {
     case .all:
       return NSLocalizedString("NutritionWrite.Status.All", comment: "All records are written")
@@ -191,6 +200,10 @@ private struct NutritionWriteSection: View {
     }
   }
 
+  private var notAllowed: String {
+    NSLocalizedString("NutritionWrite.NotAllowed", comment: "No write permission")
+  }
+
   private func change(_ newValue: Bool) {
     message = nil
     guard newValue else {
@@ -199,7 +212,7 @@ private struct NutritionWriteSection: View {
     }
     perform {
       if try await !sync.enable() {
-        message = NSLocalizedString("NutritionWrite.NotAllowed", comment: "No write permission")
+        message = notAllowed
       }
     }
   }

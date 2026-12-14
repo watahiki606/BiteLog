@@ -12,8 +12,17 @@ protocol HealthNutritionStoring {
   /// BiteLog が書いた値の、いちばん古い時刻からいちばん新しい時刻まで。1つも無ければ nil
   func storedInterval() async throws -> DateInterval?
   func apply(_ changes: HealthNutritionChanges) async throws
-  /// BiteLog が書いた栄養をすべて消す
+  /// BiteLog が書いた栄養をすべて消す。書き込みを許可されていない項目があれば `HealthNutritionDeleteError`
   func deleteAll() async throws
+}
+
+/// 書き込みの許可が無い項目は、自分が書いた値でも消せない。
+///
+/// 許可が無いと値を読むこともできず、前に書いた値が残っているかどうかも分からない
+struct HealthNutritionDeleteError: LocalizedError {
+  var errorDescription: String? {
+    NSLocalizedString("NutritionWrite.DeleteNotAllowed", comment: "Some nutrition could not be deleted")
+  }
 }
 
 /// 書き込みの許可だけで動く。自分が書いた値は、読み取りの許可が無くても読める。
@@ -36,13 +45,14 @@ struct HealthKitNutritionStore: HealthNutritionStoring {
 
   func stored(in interval: DateInterval) async throws -> [StoredHealthNutrition] {
     let samples = try await ownSamples(
+      of: writableTypes(),
       predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end))
     return samples.compactMap(Self.entry)
   }
 
   func storedInterval() async throws -> DateInterval? {
-    guard let first = try await ownSamples(order: .forward, limit: 1).first,
-      let last = try await ownSamples(order: .reverse, limit: 1).first
+    guard let first = try await ownSamples(of: writableTypes(), order: .forward, limit: 1).first,
+      let last = try await ownSamples(of: writableTypes(), order: .reverse, limit: 1).first
     else { return nil }
     return DateInterval(start: first.startDate, end: last.startDate)
   }
@@ -62,6 +72,12 @@ struct HealthKitNutritionStore: HealthNutritionStoring {
     for type in writableTypes() {
       try await store.deleteObjects(of: HKQuantityType(type), predicate: Self.ownObjects)
     }
+    let isDenied = HealthNutrition.types.contains {
+      store.authorizationStatus(for: HKQuantityType($0)) == .sharingDenied
+    }
+    if isDenied {
+      throw HealthNutritionDeleteError()
+    }
   }
 
   // MARK: - 内側
@@ -69,9 +85,9 @@ struct HealthKitNutritionStore: HealthNutritionStoring {
   private static var ownObjects: NSPredicate { HKQuery.predicateForObjects(from: .default()) }
 
   private func ownSamples(
-    predicate: NSPredicate? = nil, order: SortOrder = .forward, limit: Int? = nil
+    of types: Set<HKQuantityTypeIdentifier>, predicate: NSPredicate? = nil,
+    order: SortOrder = .forward, limit: Int? = nil
   ) async throws -> [HKQuantitySample] {
-    let types = writableTypes()
     guard !types.isEmpty else { return [] }
     let predicate = NSCompoundPredicate(
       andPredicateWithSubpredicates: [Self.ownObjects, predicate].compactMap { $0 })

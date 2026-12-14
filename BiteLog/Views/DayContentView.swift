@@ -542,6 +542,7 @@ struct DayContentView: View {
         )
       }
       _ = try await APIClient.shared.batchCreateLogItems(dtos)
+      HealthNutritionSync.shared.dayChanged(logDateString)
       await loadLogItems()
     } catch {
       failure = .saving(error)
