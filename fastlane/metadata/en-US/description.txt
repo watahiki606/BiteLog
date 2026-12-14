@@ -20,6 +20,9 @@ BiteLog reads your resting and active energy from Apple Health, so you can see h
 Body Composition
 BiteLog reads the weight, body fat percentage, and lean body mass that the InBody app saves to Apple Health, so you can see them alongside your meals.
 
+Write to Apple Health
+BiteLog can save the calories and nutrients of your meals to Apple Health. When you edit a meal, Health is updated too.
+
 Cloud Sync
 Sign in with Apple or Google, and your data is automatically saved to the cloud. Switch devices without losing a single entry.
 

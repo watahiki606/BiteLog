@@ -1,5 +1,5 @@
-You can now compare the calories you eat with the calories you burn.
+You can now save the nutrition of your meals to Apple Health.
 
-- BiteLog reads your resting and active energy from Apple Health and shows the difference from what you ate on the Log screen. Past days work the same way
-- To use it, turn on Show Calories Burned under Health in the Profile tab. If you leave it off, the screen stays as it was
-- On days with no calories burned recorded, you still see how much is left to your goal
+- BiteLog writes calories, protein, vitamins, minerals, and more, together with the food name. When you edit or delete a meal, Health is updated too
+- To use it, turn on Write to Health under Health in the Profile tab. Meals are written from that day on
+- To add earlier meals, tap Write past records too. If another app also writes the same meals to Health, the amounts are added together and look higher

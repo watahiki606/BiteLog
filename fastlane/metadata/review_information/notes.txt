@@ -21,6 +21,7 @@ Meal nutrition ("Write to Health")
 
 - BiteLog writes the calories and nutrients of the meals the user logs in BiteLog, with the food name. Nutrients without a matching Health type are not written.
 - Only meals logged from the day the switch is turned on are written. "Write past records too" adds earlier meals.
+- If writing stops partway, for example because of a network error, "Resume Writing" continues from where it stopped.
 - Editing or deleting a meal in BiteLog updates or removes the values it wrote. Turning the switch off asks whether to keep or delete them.
 - BiteLog does not request read access to nutrition data. It only reads back the values it wrote itself.
 
