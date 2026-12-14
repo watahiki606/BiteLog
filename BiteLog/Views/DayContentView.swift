@@ -128,7 +128,6 @@ struct DayContentView: View {
       logItemsByDate = [:]
       weekSummaries = [:]
       deleteAllTrigger += 1
-      HealthNutritionSync.shared.recordsChanged()
     }
   }
 

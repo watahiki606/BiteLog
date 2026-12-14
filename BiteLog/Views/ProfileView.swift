@@ -194,6 +194,7 @@ struct ProfileView: View {
         isDeleting = false
         showDeleteSuccessAlert = true
         NotificationCenter.default.post(name: .allDataDeleted, object: nil)
+        HealthNutritionSync.shared.recordsChanged()
       }
     } catch {
       await MainActor.run {
