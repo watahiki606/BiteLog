@@ -20,6 +20,7 @@ struct ProfileView: View {
   @State private var personal = PersonalProfile.load()
   @AppStorage(HealthBodySync.enabledKey) private var isBodyImportOn = false
   @AppStorage(BurnedEnergyModel.enabledKey) private var isBurnedEnergyOn = false
+  @ObservedObject private var nutritionSync = HealthNutritionSync.shared
 
   var body: some View {
     NavigationStack {
@@ -47,7 +48,7 @@ struct ProfileView: View {
               SettingsRowLabel(
                 NSLocalizedString("Health", comment: "Profile health settings link"),
                 systemImage: "heart.fill", color: .pink,
-                detail: isBodyImportOn || isBurnedEnergyOn
+                detail: isBodyImportOn || isBurnedEnergyOn || nutritionSync.range != nil
                   ? NSLocalizedString("On", comment: "Health on status")
                   : NSLocalizedString("Off", comment: "Health off status"))
             }
@@ -193,6 +194,7 @@ struct ProfileView: View {
         isDeleting = false
         showDeleteSuccessAlert = true
         NotificationCenter.default.post(name: .allDataDeleted, object: nil)
+        HealthNutritionSync.shared.recordsChanged()
       }
     } catch {
       await MainActor.run {

@@ -639,6 +639,7 @@ struct AIAnalysisResultView: View {
     )
     do {
       _ = try await APIClient.shared.createLogItem(dto)
+      HealthNutritionSync.shared.dayChanged(dto.logDate)
       onSave()
       dismiss()
     } catch {
@@ -693,6 +694,7 @@ struct AIAnalysisResultView: View {
           nutritionSnapshot: NutritionSnapshot.from(fm)
         )
         _ = try await APIClient.shared.createLogItem(logDTO)
+        await HealthNutritionSync.shared.dayChanged(logDTO.logDate)
         await MainActor.run {
           onSave()
           dismiss()

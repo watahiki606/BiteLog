@@ -428,11 +428,28 @@
 "Health" = "Health";
 "On" = "On";
 "Off" = "Off";
-"Health.Description" = "Reads the weight, body fat and lean body mass that InBody recorded in Health and saves them to BiteLog. BiteLog never writes to Health.";
+"Health.Description" = "Reads the weight, body fat and lean body mass that InBody recorded in Health and saves them to BiteLog.";
 "Import from Health" = "Import from Health";
 "Importing..." = "Importing...";
 "Imported %d measurements" = "Imported %d measurements";
 "Health.NothingFound" = "No body measurements were found to import. Check in the Health settings that BiteLog is allowed to read. Only values recorded by InBody are imported.";
+
+// Writing to Health
+"Meal Nutrition" = "Meal Nutrition";
+"NutritionWrite.Description" = "Writes the nutrition of your logged meals to Health, together with the food name. Editing or deleting a record changes the values in Health too.";
+"Write to Health" = "Write to Health";
+"Write past records too" = "Write past records too";
+"Updating Health..." = "Updating Health...";
+"Deleting from Health..." = "Deleting from Health...";
+"Resume Writing" = "Resume Writing";
+"NutritionWrite.Status.Incomplete" = "Some records have not been written to Health yet.";
+"NutritionWrite.DeleteNotAllowed" = "BiteLog cannot delete items it is not allowed to write. If any values remain, choose BiteLog under Apps in Health to delete them.";
+"NutritionWrite.Status.All" = "All records are written, including past ones.";
+"NutritionWrite.Status.Since" = "Records from %@ onward are written.";
+"NutritionWrite.NotAllowed" = "BiteLog is not allowed to write to Health. Allow it to write nutrition data in the Health settings.";
+"NutritionWrite.Off.Title" = "Keep the nutrition BiteLog wrote in Health?";
+"Keep in Health" = "Keep";
+"Delete from Health" = "Delete from Health";
 
 // Calories burned
 "Calories Burned" = "Calories Burned";

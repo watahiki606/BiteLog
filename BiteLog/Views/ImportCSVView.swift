@@ -140,6 +140,8 @@ struct ImportCSVView: View {
             } catch {
               await handleImportError(error)
             }
+            // 分けて送るので、途中で失敗しても、そこまでの記録は増えている
+            await HealthNutritionSync.shared.recordsChanged()
           }
 
         case .failure(let error):

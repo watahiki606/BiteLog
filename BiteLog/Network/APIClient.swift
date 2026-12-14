@@ -205,6 +205,13 @@ final class APIClient {
     return resp.items
   }
 
+  /// 記録と体組成のうち、いちばん古い日。どちらも無ければ nil
+  func fetchFirstDay() async throws -> String? {
+    struct Response: Decodable { let firstDay: String? }
+    let resp: Response = try await request(path: "/api/statistics/first-day")
+    return resp.firstDay
+  }
+
   /// 統計タブの期間集計用。日付×食事タイプごとの栄養合計をサーバ側で集計して取得する。
   /// from/to はともに "yyyy-MM-dd"（両端含む）。
   /// 日次の栄養合計と体組成平均。サーバー側でマージ済みのものを受け取る。

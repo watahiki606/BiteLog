@@ -25,6 +25,7 @@ enum AppTab: String, Hashable {
 
 struct ContentView: View {
   @EnvironmentObject private var languageManager: LanguageManager
+  @Environment(\.scenePhase) private var scenePhase
 
   @State private var selectedDate = Date()
   @State private var showingAddItemFor: (date: Date, mealType: MealType)?
@@ -32,8 +33,15 @@ struct ContentView: View {
   @State private var selectedTab: AppTab = .initial
   @State private var logRefreshTrigger = 0
 
-  @ViewBuilder
   var body: some View {
+    tabs
+      .onChange(of: scenePhase, initial: true) { _, phase in
+        if phase == .active { HealthNutritionSync.shared.resume() }
+      }
+  }
+
+  @ViewBuilder
+  private var tabs: some View {
     if #available(iOS 26.0, *) {
       // 下へスクロールしている間はタブバーを畳み、内容に画面を明け渡す。
       tabView.tabBarMinimizeBehavior(.onScrollDown)

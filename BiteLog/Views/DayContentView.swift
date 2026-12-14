@@ -317,6 +317,8 @@ struct DayContentView: View {
     return Section {
       ForEach(mealItems, id: \.id) { item in
         ItemRowView(item: item, onUpdate: { updated in
+          HealthNutritionSync.shared.dayChanged(item.logDate)
+          HealthNutritionSync.shared.dayChanged(updated.logDate)
           guard let index = dayLogItems.firstIndex(where: { $0.id == updated.id }) else { return }
           if updated.logDate == logDateString {
             dayLogItems[index] = updated
@@ -437,6 +439,7 @@ struct DayContentView: View {
     do {
       logItemsByDate[logDate] = try await APIClient.shared.fetchLogItems(logDate: logDate)
       loadFailed = false
+      HealthNutritionSync.shared.dayChanged(logDate)
     } catch {
       // 続けて日を移ると前の読み込みが取り消される。これは失敗ではない
       guard !Task.isCancelled else { return }
@@ -539,6 +542,7 @@ struct DayContentView: View {
         )
       }
       _ = try await APIClient.shared.batchCreateLogItems(dtos)
+      HealthNutritionSync.shared.dayChanged(logDateString)
       await loadLogItems()
     } catch {
       failure = .saving(error)
@@ -552,6 +556,7 @@ struct DayContentView: View {
         // 消している間に日を移っても、消した記録の日から除く
         logItemsByDate[item.logDate]?.removeAll { $0.id == item.id }
         deletedCount += 1
+        HealthNutritionSync.shared.dayChanged(item.logDate)
       } catch {
         // 消えたように見えて消えていない状態を残さない。
         // 行は手元に残したまま、削除できなかったことを伝える。

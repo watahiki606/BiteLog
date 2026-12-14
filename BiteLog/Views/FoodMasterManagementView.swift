@@ -220,6 +220,8 @@ struct FoodMasterManagementView: View {
     Task {
       do {
         try await APIClient.shared.deleteFoodMaster(id: foodMaster.id)
+        // 食品が消えた記録は、記録したときの控えの値に変わる
+        HealthNutritionSync.shared.recordsChanged()
       } catch {
         foodMasters.insert(foodMaster, at: min(index, foodMasters.count))
         failure = .deleting(error)
@@ -680,6 +682,8 @@ struct FoodMasterFormView: View {
           }
         }
         saved = try await APIClient.shared.updateFoodMaster(id: foodMaster.id, dto)
+        // 記録の栄養は食品の値から計算するので、過去の記録の値も変わる
+        HealthNutritionSync.shared.recordsChanged()
       }
       onSaved?(saved)
       dismiss()
