@@ -441,6 +441,8 @@
 "Write past records too" = "Write past records too";
 "Updating Health..." = "Updating Health...";
 "Deleting from Health..." = "Deleting from Health...";
+"Resume Writing" = "Resume Writing";
+"NutritionWrite.Status.Incomplete" = "Some records have not been written to Health yet.";
 "NutritionWrite.DeleteNotAllowed" = "BiteLog cannot delete items it is not allowed to write. If any values remain, choose BiteLog under Apps in Health to delete them.";
 "NutritionWrite.Status.All" = "All records are written, including past ones.";
 "NutritionWrite.Status.Since" = "Records from %@ onward are written.";

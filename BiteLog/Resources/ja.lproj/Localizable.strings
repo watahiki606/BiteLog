@@ -467,6 +467,8 @@
 "Write past records too" = "過去の記録も書き込む";
 "Updating Health..." = "ヘルスケアに書き込んでいます";
 "Deleting from Health..." = "ヘルスケアから消しています";
+"Resume Writing" = "書き込みを続ける";
+"NutritionWrite.Status.Incomplete" = "まだヘルスケアに書き込んでいない記録があります。";
 "NutritionWrite.DeleteNotAllowed" = "書き込みが許可されていない項目は、BiteLog から消せません。値が残っている場合は、ヘルスケアの「アプリ」で BiteLog を選ぶと消せます。";
 "NutritionWrite.Status.All" = "過去の分も含めて、すべての記録を書き込みます。";
 "NutritionWrite.Status.Since" = "%@からの記録を書き込みます。";

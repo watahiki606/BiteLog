@@ -160,7 +160,7 @@ private struct NutritionWriteSection: View {
         Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
       }
 
-      if sync.work == .writing {
+      if sync.work == .writing || (sync.work == nil && sync.progress != nil) {
         ProgressView(value: sync.progress ?? 0) {
           Text(NSLocalizedString("Updating Health...", comment: "Nutrition writing progress"))
         }
@@ -168,6 +168,10 @@ private struct NutritionWriteSection: View {
         HStack(spacing: 8) {
           ProgressView()
           Text(NSLocalizedString("Deleting from Health...", comment: "Nutrition deleting progress"))
+        }
+      } else if sync.isPermitted, sync.isIncomplete {
+        Button(NSLocalizedString("Resume Writing", comment: "Continue nutrition writing")) {
+          perform { try await sync.retry() }
         }
       } else if case .since = sync.range {
         Button(NSLocalizedString("Write past records too", comment: "Backfill nutrition")) {
@@ -188,6 +192,10 @@ private struct NutritionWriteSection: View {
 
   private func status(_ range: HealthNutritionSync.Range) -> String {
     guard sync.isPermitted else { return notAllowed }
+    if sync.isIncomplete {
+      return NSLocalizedString(
+        "NutritionWrite.Status.Incomplete", comment: "Some records are not written yet")
+    }
     switch range {
     case .all:
       return NSLocalizedString("NutritionWrite.Status.All", comment: "All records are written")

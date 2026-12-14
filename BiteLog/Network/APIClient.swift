@@ -205,10 +205,11 @@ final class APIClient {
     return resp.items
   }
 
-  /// 時刻の新しい順に数えて `offset` 番目の記録の日。そこまで記録が無ければ nil
-  func fetchLogDate(newestOffset offset: Int) async throws -> String? {
-    let resp: LogItemListResponse = try await request(path: "/api/log-items?limit=1&offset=\(offset)")
-    return resp.items.first?.logDate
+  /// 記録と体組成のうち、いちばん古い日。どちらも無ければ nil
+  func fetchFirstDay() async throws -> String? {
+    struct Response: Decodable { let firstDay: String? }
+    let resp: Response = try await request(path: "/api/statistics/first-day")
+    return resp.firstDay
   }
 
   /// 統計タブの期間集計用。日付×食事タイプごとの栄養合計をサーバ側で集計して取得する。

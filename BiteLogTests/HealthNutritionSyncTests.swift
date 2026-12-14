@@ -361,6 +361,38 @@ struct HealthNutritionSyncTests {
     #expect(reopened.store.entries.isEmpty)
   }
 
+  @Test func 過去の分の途中でサーバーが断っても_続きから重複なく書く() async throws {
+    let world = World()
+    let days = [0, -40, -80, -120]
+    world.source.items = days.map { Self.item(day: $0) }
+    _ = try await world.sync.enable()
+
+    world.source.refusedDays = [Self.logDate(-40)]
+    await #expect(throws: APIError.self) { try await world.sync.includePast() }
+    #expect(world.calories == [200, 200, 200])
+    #expect(world.sync.isIncomplete)
+
+    world.source.refusedDays = []
+    world.source.daysRead = []
+    try await world.sync.retry()
+
+    #expect(world.calories == [200, 200, 200, 200])
+    #expect(world.source.daysRead == [Self.logDate(-40)])
+    #expect(!world.sync.isIncomplete)
+  }
+
+  @Test func 何年分もの合計は_1年ずつ順に読む() async throws {
+    let world = World()
+    world.source.items = [Self.item(day: 0), Self.item(day: -2900)]
+    _ = try await world.sync.enable()
+    world.source.summaryDays = []
+
+    try await world.sync.includePast()
+
+    #expect(world.source.summaryDays.count == 8)
+    #expect(world.source.summaryDays.allSatisfy { $0 <= 372 })
+  }
+
   @Test func 過去の分の途中で失敗しても_次に開いたときに終わりまで書く() async throws {
     let world = World()
     world.source.items = [Self.item(day: 0), Self.item(day: -60)]
@@ -499,11 +531,16 @@ struct HealthNutritionSyncTests {
     var daysRead: [String] = []
     /// 合計に入れずに返す日。読んでいる間に記録が増減して、合計から漏れた場合に当たる
     var daysMissingFromSummary: Set<String> = []
+    /// 記録を読ませない日
+    var refusedDays: Set<String> = []
+    /// 合計を頼まれた期間の日数
+    var summaryDays: [Int] = []
     var afterFetch: (@MainActor () -> Void)?
 
     @MainActor
     func fetchLogItems(logDate: String) async throws -> [LogItemDTO] {
       try fetch()
+      if refusedDays.contains(logDate) { throw APIError.serverError(500) }
       daysRead.append(logDate)
       let result = items.filter { $0.logDate == logDate }
       afterFetch?()
@@ -513,6 +550,7 @@ struct HealthNutritionSyncTests {
     @MainActor
     func fetchDailySummary(from: String, to: String) async throws -> [DaySummaryDTO] {
       try fetch()
+      summaryDays.append(RequestChunks.dateRanges(from: from, to: to, days: 1).count)
       let days = Dictionary(
         grouping: items.filter { (from...to).contains($0.logDate) }, by: \.logDate)
       return try days.filter { !daysMissingFromSummary.contains($0.key) }.map { day, items in
@@ -527,10 +565,9 @@ struct HealthNutritionSyncTests {
     }
 
     @MainActor
-    func fetchLogDate(newestOffset offset: Int) async throws -> String? {
+    func fetchFirstDay() async throws -> String? {
       try fetch()
-      let sorted = items.sorted { $0.timestamp > $1.timestamp }
-      return sorted.indices.contains(offset) ? sorted[offset].logDate : nil
+      return items.map(\.logDate).min()
     }
 
     private func fetch() throws {

@@ -6,33 +6,29 @@ import os
 protocol LogItemSource {
   func fetchLogItems(logDate: String) async throws -> [LogItemDTO]
   func fetchDailySummary(from: String, to: String) async throws -> [DaySummaryDTO]
-  /// 時刻の新しい順に数えて `offset` 番目の記録の日。そこまで記録が無ければ nil
-  func fetchLogDate(newestOffset offset: Int) async throws -> String?
+  /// 記録のある日は、どれもこの日以降。記録が無ければ nil
+  func fetchFirstDay() async throws -> String?
 }
 
 extension APIClient: LogItemSource {}
 
 extension LogItemSource {
-  /// 記録のある日の、1日の合計。`firstDay` が nil なら、いちばん古い記録まで。
+  /// 記録のある日の、1日の合計。`firstDay` が nil なら、いちばん古い記録から。
   ///
-  /// いちばん古い記録の日を返す口はサーバーに無い。新しいほうから1年ずつ合計を読み、
-  /// 読んだ件数の次の記録を尋ねて、その日へ飛ぶ。記録の無い期間が長くても、そこで止まらない
+  /// 何年分もの合計を同時に頼むとデータベースの負担が集中するので、1年ずつ順に読む
   func fetchDayTotals(since firstDay: String?) async throws -> [String: NutritionValues] {
+    var from = firstDay
+    if from == nil { from = try await fetchFirstDay() }
+    // 先の日付の食事も記録できる
+    guard let from, let end = Calendar.current.date(byAdding: .month, value: 1, to: Date())
+    else { return [:] }
     var totals: [String: NutritionValues] = [:]
-    var itemCount = 0
-    var lastDay: String?
-    while let day = try await fetchLogDate(newestOffset: itemCount) {
-      let to = lastDay.map { min(day, $0) } ?? day
-      guard to >= firstDay ?? "", let toDate = LogItemDTO.day(fromLogDate: to),
-        let yearAgo = Calendar.current.date(byAdding: .year, value: -1, to: toDate),
-        let before = Calendar.current.date(byAdding: .day, value: -1, to: yearAgo)
-      else { break }
-      let from = max(LogItemDTO.formatLogDate(yearAgo), firstDay ?? "")
-      for summary in try await fetchDailySummary(from: from, to: to) {
+    for year in RequestChunks.dateRanges(
+      from: from, to: LogItemDTO.formatLogDate(end), days: 12 * RequestChunks.summaryDays)
+    {
+      for summary in try await fetchDailySummary(from: year.from, to: year.to) {
         totals[summary.logDate] = (totals[summary.logDate] ?? .zero) + summary.nutritionValues
-        itemCount += summary.totals.itemCount
       }
-      lastDay = LogItemDTO.formatLogDate(before)
     }
     return totals
   }
@@ -130,6 +126,11 @@ final class HealthNutritionSync: ObservableObject {
     range != nil && currentUserID() == defaults.string(forKey: Self.ownerKey)
   }
 
+  /// すべての記録をそろえ終えていないまま、止まっているか
+  var isIncomplete: Bool {
+    range != nil && progress == nil && defaults.string(forKey: Self.allSyncedKey) == nil
+  }
+
   /// ヘルスケアへの書き込みが、どれか1つの項目でも許可されているか
   var isPermitted: Bool { !store.writableTypes().isEmpty }
 
@@ -156,6 +157,13 @@ final class HealthNutritionSync: ObservableObject {
     work = .writing
     defer { work = nil }
     setRange(.all)
+    try await syncAll()
+  }
+
+  /// 途中で止まった書き込みを続ける
+  func retry() async throws {
+    work = .writing
+    defer { work = nil }
     try await syncAll()
   }
 
