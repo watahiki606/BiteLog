@@ -176,10 +176,11 @@ describe('つないでいる AI の管理', () => {
     const token = await connect('google:manager', 'read');
     const list = await call('/api/ai-connections', { headers: { Authorization: `Bearer ${await jwtFor('google:manager')}` } });
     const { items } = (await list.json()) as { items: { id: string }[] };
-    await call(`/api/ai-connections/${items[0].id}`, {
+    const attempt = await call(`/api/ai-connections/${items[0].id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${await jwtFor('google:stranger')}` },
     });
+    expect(attempt.status).toBe(404);
     const ping = await call('/mcp', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
