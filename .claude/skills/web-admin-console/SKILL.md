@@ -25,6 +25,8 @@ The repository contains web apps under `apps/` and an API worker, in addition to
 
 ```bash
 # API (port 8787). Local secrets live in cloudflare/.dev.vars (gitignored)
+# For the AI connection (/mcp, /authorize), also put PUBLIC_ORIGIN=http://localhost:8787
+# in .dev.vars. Otherwise tokens name the production URL and /mcp answers 401
 cd cloudflare && npm run dev
 
 # Web app (port 5173). Connects to the production Worker by default;
