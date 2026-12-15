@@ -8,6 +8,15 @@ const READER = 'google:reader';
 const WRITER = 'google:writer';
 const OTHER = 'google:other';
 
+// ツールは UUID の形の id だけを受け付ける
+const F1 = '00000000-0000-4000-8000-0000000000f1';
+const F2 = '00000000-0000-4000-8000-0000000000f2';
+const MISSING = '00000000-0000-4000-8000-00000000dead';
+const A_ITEM = '00000000-0000-4000-8000-0000000000a1';
+const L1 = '00000000-0000-4000-8000-0000000000b1';
+const L2 = '00000000-0000-4000-8000-0000000000b2';
+const MINE = '00000000-0000-4000-8000-0000000000c1';
+
 let readToken: string;
 let writeToken: string;
 let otherToken: string;
@@ -130,13 +139,13 @@ describe('HTTP の入口', () => {
   });
 
   it('見るだけのトークンで log_food を呼ぶと、スコープ不足の 403 で断られ、何も記録されない', async () => {
-    await addFood('f1', 'Rice');
+    await addFood(F1, 'Rice');
     const res = await call('/mcp', {
       method: 'POST',
       headers: { Authorization: `Bearer ${readToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call',
-        params: { name: 'log_food', arguments: { foodId: 'f1', date: '2025-01-01', mealType: 'Lunch' } },
+        params: { name: 'log_food', arguments: { foodId: F1, date: '2025-01-01', mealType: 'Lunch' } },
       }),
     });
     expect(res.status).toBe(403);
@@ -149,19 +158,19 @@ describe('HTTP の入口', () => {
 
 describe('search_foods', () => {
   it('名前で探し、基準量あたりの栄養素と前回の量を返し、内部向けの値を落とす', async () => {
-    await addFood('f1', 'Chicken breast', { calories: 120, protein: 23, portionSize: 100 });
-    await addFood('f2', 'Rice', { calories: 160 });
+    await addFood(F1, 'Chicken breast', { calories: 120, protein: 23, portionSize: 100 });
+    await addFood(F2, 'Rice', { calories: 160 });
     await env.DB.prepare(
       `INSERT INTO user_food_stats (user_id, food_master_id, usage_count, last_used_date, last_number_of_servings)
-       VALUES (?, 'f1', 2, datetime('now'), 150)`,
-    ).bind(READER).run();
+       VALUES (?, ?, 2, datetime('now'), 150)`,
+    ).bind(READER, F1).run();
 
     const result = await tool(readToken, 'search_foods', { query: 'chicken' });
     expect(result.isError).toBeUndefined();
     const { foods } = result.structuredContent;
     expect(foods).toHaveLength(1);
     expect(foods[0]).toMatchObject({
-      id: 'f1', brandName: 'Brand', productName: 'Chicken breast', portionSize: 100, portionUnit: 'g', lastAmount: 150,
+      id: F1, brandName: 'Brand', productName: 'Chicken breast', portionSize: 100, portionUnit: 'g', lastAmount: 150,
     });
     expect(foods[0].nutrientsPerPortion).toMatchObject({ calories: 120, protein: 23 });
     expect(Object.keys(foods[0])).not.toContain('createdBy');
@@ -189,9 +198,9 @@ describe('search_foods', () => {
 
 describe('log_food と get_day', () => {
   it('食品を記録すると、栄養は量を基準量で按分し、get_day に合計と目標との残りが出る', async () => {
-    await addFood('f1', 'Chicken breast', { calories: 120, protein: 20, portionSize: 100 });
+    await addFood(F1, 'Chicken breast', { calories: 120, protein: 20, portionSize: 100 });
 
-    const logged = await tool(writeToken, 'log_food', { foodId: 'f1', date: '2025-03-10', mealType: 'Lunch', amount: 150 });
+    const logged = await tool(writeToken, 'log_food', { foodId: F1, date: '2025-03-10', mealType: 'Lunch', amount: 150 });
     expect(logged.isError).toBeUndefined();
     expect(logged.structuredContent.logged).toMatchObject({
       date: '2025-03-10', mealType: 'Lunch', productName: 'Chicken breast', amount: 150, unit: 'g',
@@ -210,23 +219,23 @@ describe('log_food と get_day', () => {
   });
 
   it('量を省くと、使ったことのある食品は前回の量、無い食品は基準量で記録する', async () => {
-    await addFood('f1', 'Rice', { portionSize: 150 });
-    const first = await tool(writeToken, 'log_food', { foodId: 'f1', date: '2025-03-10', mealType: 'Dinner' });
+    await addFood(F1, 'Rice', { portionSize: 150 });
+    const first = await tool(writeToken, 'log_food', { foodId: F1, date: '2025-03-10', mealType: 'Dinner' });
     expect(first.structuredContent.logged.amount).toBe(150);
     await env.DB.prepare(`UPDATE user_food_stats SET last_number_of_servings = 90 WHERE user_id = ?`).bind(WRITER).run();
-    const second = await tool(writeToken, 'log_food', { foodId: 'f1', date: '2025-03-11', mealType: 'Dinner' });
+    const second = await tool(writeToken, 'log_food', { foodId: F1, date: '2025-03-11', mealType: 'Dinner' });
     expect(second.structuredContent.logged.amount).toBe(90);
   });
 
   it('存在しない食品は記録せず、日付や食事や量の誤りも記録しない', async () => {
-    await addFood('f1', 'Rice');
+    await addFood(F1, 'Rice');
     const bad = [
-      { foodId: 'missing', date: '2025-03-10', mealType: 'Lunch' },
-      { foodId: 'f1', date: '2025-02-30', mealType: 'Lunch' },
-      { foodId: 'f1', date: '2025-03-10', mealType: 'Brunch' },
-      { foodId: 'f1', date: '2025-03-10', mealType: 'Lunch', amount: -5 },
-      { foodId: 'f1', date: '2025-03-10', mealType: 'Lunch', amount: 0 },
-      { foodId: 'f1', date: '2025-03-10', mealType: 'Lunch', amount: 'lots' },
+      { foodId: MISSING, date: '2025-03-10', mealType: 'Lunch' },
+      { foodId: F1, date: '2025-02-30', mealType: 'Lunch' },
+      { foodId: F1, date: '2025-03-10', mealType: 'Brunch' },
+      { foodId: F1, date: '2025-03-10', mealType: 'Lunch', amount: -5 },
+      { foodId: F1, date: '2025-03-10', mealType: 'Lunch', amount: 0 },
+      { foodId: F1, date: '2025-03-10', mealType: 'Lunch', amount: 'lots' },
     ];
     for (const args of bad) {
       const result = await tool(writeToken, 'log_food', args);
@@ -246,17 +255,17 @@ describe('log_food と get_day', () => {
 
 describe('利用者の分離', () => {
   it('利用者 A の記録は B の get_day に出ず、B の delete_log_item は「無い」になり、A の記録は残る', async () => {
-    await addFood('f1', 'Rice');
-    await addLog('a-item', WRITER, '2025-03-10', 'Lunch', 'f1', 100);
+    await addFood(F1, 'Rice');
+    await addLog(A_ITEM, WRITER, '2025-03-10', 'Lunch', F1, 100);
 
     const day = (await tool(otherToken, 'get_day', { date: '2025-03-10' })).structuredContent;
     expect(day.items).toEqual([]);
     expect(day.total.calories).toBe(0);
 
-    const deleted = await tool(otherToken, 'delete_log_item', { id: 'a-item' });
+    const deleted = await tool(otherToken, 'delete_log_item', { id: A_ITEM });
     expect(deleted.isError).toBe(true);
     expect(deleted.content[0].text).toContain('No log item');
-    const stillThere = await env.DB.prepare('SELECT COUNT(*) AS n FROM log_items WHERE id = ?').bind('a-item').first<number>('n');
+    const stillThere = await env.DB.prepare('SELECT COUNT(*) AS n FROM log_items WHERE id = ?').bind(A_ITEM).first<number>('n');
     expect(stillThere).toBe(1);
 
     const own = (await tool(writeToken, 'get_day', { date: '2025-03-10' })).structuredContent;
@@ -264,12 +273,25 @@ describe('利用者の分離', () => {
   });
 
   it('自分の記録は delete_log_item で消せる', async () => {
-    await addFood('f1', 'Rice');
-    await addLog('mine', WRITER, '2025-03-10', 'Lunch', 'f1', 100);
-    const result = await tool(writeToken, 'delete_log_item', { id: 'mine' });
-    expect(result.structuredContent).toEqual({ deleted: 'mine' });
+    await addFood(F1, 'Rice');
+    await addLog(MINE, WRITER, '2025-03-10', 'Lunch', F1, 100);
+    const result = await tool(writeToken, 'delete_log_item', { id: MINE });
+    expect(result.structuredContent).toEqual({ deleted: MINE });
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM log_items').first<number>('n');
     expect(count).toBe(0);
+  });
+
+  it('id に一括削除の道の名前を渡しても、記録は消えない', async () => {
+    await addFood(F1, 'Rice');
+    await addLog(MINE, WRITER, '2025-03-10', 'Lunch', F1, 100);
+    for (const id of ['all', '../all', 'mine']) {
+      const result = await tool(writeToken, 'delete_log_item', { id });
+      expect(result.isError).toBe(true);
+    }
+    const logged = await tool(writeToken, 'log_food', { foodId: 'all', date: '2025-03-10', mealType: 'Lunch' });
+    expect(logged.isError).toBe(true);
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM log_items').first<number>('n');
+    expect(count).toBe(1);
   });
 
   it('A の体組成と統計は B に見えない', async () => {
@@ -289,9 +311,9 @@ describe('利用者の分離', () => {
 
 describe('get_stats', () => {
   it('日ごとの栄養合計と体組成の平均を返し、93日を超える期間は断る', async () => {
-    await addFood('f1', 'Rice', { calories: 100, portionSize: 100 });
-    await addLog('l1', READER, '2025-03-10', 'Lunch', 'f1', 200);
-    await addLog('l2', READER, '2025-03-10', 'Dinner', 'f1', 100);
+    await addFood(F1, 'Rice', { calories: 100, portionSize: 100 });
+    await addLog(L1, READER, '2025-03-10', 'Lunch', F1, 200);
+    await addLog(L2, READER, '2025-03-10', 'Dinner', F1, 100);
     await env.DB.prepare(
       `INSERT INTO body_measurements (id, user_id, source_date, measured_at, weight_kg) VALUES ('m1', ?, '2025-03-11', '2025-03-11T01:00:00Z', 71)`,
     ).bind(READER).run();

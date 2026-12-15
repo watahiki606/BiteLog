@@ -43,6 +43,18 @@ function stringArg(args: Json, key: string, maxLength: number): string {
   return value.trim();
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * 記録と食品の id。どちらも UUID で作られる。id は既存の API の道に入れて呼ぶので、
+ * 形を絞らないと `all` が一括削除の道 `DELETE /api/log-items/all` に当たる
+ */
+function idArg(args: Json, key: string): string {
+  const value = stringArg(args, key, 36);
+  if (!UUID.test(value)) throw new ToolError(`"${key}" must be an id returned by another BiteLog tool.`);
+  return value;
+}
+
 /** 利用者の暦日。Worker は UTC なので「今日」を決められず、呼ぶ側が日付を渡す */
 function dateArg(args: Json, key: string): string {
   const value = args[key];
@@ -276,7 +288,7 @@ const logFood: Tool = {
   scope: WRITE_SCOPE,
   async run(raw, api) {
     const args = objectArgs(raw);
-    const foodId = stringArg(args, 'foodId', 100);
+    const foodId = idArg(args, 'foodId');
     const date = dateArg(args, 'date');
     const mealType = mealTypeArg(args);
     const requested = numberArg(args, 'amount', { min: 0, max: 100000 });
@@ -328,7 +340,7 @@ const deleteLogItem: Tool = {
   annotations: { title: 'Delete a logged food', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   scope: WRITE_SCOPE,
   async run(raw, api) {
-    const id = stringArg(objectArgs(raw), 'id', 100);
+    const id = idArg(objectArgs(raw), 'id');
     const res = await api.delete(`/api/log-items/${encodeURIComponent(id)}`);
     if (res.status === 404) throw new ToolError('No log item with that id. It may already be deleted.');
     body(res, 'delete the entry');
