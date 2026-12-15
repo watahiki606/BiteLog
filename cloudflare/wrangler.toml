@@ -25,8 +25,9 @@ migrations_dir = "migrations"
 binding = "OAUTH_KV"
 
 [vars]
-# OAuthの発行者とMCPの資源のURLに使う。手元は .dev.vars で http://localhost:8787 にする
-PUBLIC_ORIGIN = "https://bitelog-workers.v10acdict.workers.dev"
+# OAuthの発行者とMCPの資源のURLに使う。AI 接続の入口は Pages (apps/web/functions) が中継する
+# bitelog-web.pages.dev に置く。手元は .dev.vars で http://localhost:8787 にする
+PUBLIC_ORIGIN = "https://bitelog-web.pages.dev"
 
 [dev]
 port = 8787

@@ -1,0 +1,9 @@
+# Pages プロジェクト bitelog-web の設定。デプロイすると、ダッシュボードの設定はこの内容で置き換わる。
+# AI 接続の入口 (functions/_middleware.ts) が Worker を呼ぶための service binding だけを持つ
+name = "bitelog-web"
+compatibility_date = "2026-06-28"
+pages_build_output_dir = "./dist"
+
+[[services]]
+binding = "API"
+service = "bitelog-workers"

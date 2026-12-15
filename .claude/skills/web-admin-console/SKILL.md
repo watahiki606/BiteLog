@@ -62,8 +62,11 @@ Deploy the Worker first when the web app depends on new API endpoints.
 cd cloudflare && npm run deploy
 
 # 2. Web app Pages (--branch main is required; otherwise it becomes a preview deployment)
+# Run from apps/web: wrangler uploads functions/ only from the current folder, and reads
+# apps/web/wrangler.toml for dist and the service binding to bitelog-workers.
+# apps/web/.env (gitignored) must exist, or the build has no sign-in buttons.
 cd apps/web && bun run build
-cd ../../cloudflare && npx wrangler pages deploy ../apps/web/dist --project-name bitelog-web --branch main
+../../cloudflare/node_modules/.bin/wrangler pages deploy --project-name bitelog-web --branch main
 
 # 3. Docs Pages (4 static HTML pages: /, /support, /privacy, /terms)
 cd apps/docs && bun run build
