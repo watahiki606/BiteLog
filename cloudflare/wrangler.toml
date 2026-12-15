@@ -1,7 +1,8 @@
 name = "bitelog-workers"
-main = "src/index.ts"
+main = "src/worker.ts"
 compatibility_date = "2024-12-05"
-compatibility_flags = ["nodejs_compat"]
+# global_fetch_strictly_public は Client ID Metadata Document の取得を安全にするために要る
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
 [[d1_databases]]
 binding = "DB"
@@ -17,6 +18,15 @@ migrations_dir = "migrations"
 # - GOOGLE_WEB_CLIENT_ID: Google Cloud ConsoleのWebアプリ用OAuthクライアントID（iOSと同じプロジェクト）
 # - GOOGLE_WEB_CLIENT_SECRET: 上記クライアントのシークレット。Webから届く認可コードをIDトークンに交換する
 # - APPLE_WEB_SERVICE_ID: Apple DeveloperのServices ID（例: com.watahiki.BiteLog.web）
+
+# OAuthの許可とトークンの置き場。id を書かないと、wrangler deploy が初回に自動で作って結び付ける。
+# 自動で作られない環境では、npx wrangler kv namespace create OAUTH_KV で作り、出た id をここに書く
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+
+[vars]
+# OAuthの発行者とMCPの資源のURLに使う。手元は .dev.vars で http://localhost:8787 にする
+PUBLIC_ORIGIN = "https://bitelog-workers.v10acdict.workers.dev"
 
 [dev]
 port = 8787
