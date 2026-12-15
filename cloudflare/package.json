@@ -10,6 +10,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.2",
     "jose": "^5.9.6"
   },
   "devDependencies": {

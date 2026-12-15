@@ -25,6 +25,8 @@ The repository contains web apps under `apps/` and an API worker, in addition to
 
 ```bash
 # API (port 8787). Local secrets live in cloudflare/.dev.vars (gitignored)
+# For the AI connection (/mcp, /authorize), also put PUBLIC_ORIGIN=http://localhost:8787
+# in .dev.vars. Otherwise tokens name the production URL and /mcp answers 401
 cd cloudflare && npm run dev
 
 # Web app (port 5173). Connects to the production Worker by default;
@@ -60,8 +62,11 @@ Deploy the Worker first when the web app depends on new API endpoints.
 cd cloudflare && npm run deploy
 
 # 2. Web app Pages (--branch main is required; otherwise it becomes a preview deployment)
+# Run from apps/web: wrangler uploads functions/ only from the current folder, and reads
+# apps/web/wrangler.toml for dist and the service binding to bitelog-workers.
+# apps/web/.env (gitignored) must exist, or the build has no sign-in buttons.
 cd apps/web && bun run build
-cd ../../cloudflare && npx wrangler pages deploy ../apps/web/dist --project-name bitelog-web --branch main
+../../cloudflare/node_modules/.bin/wrangler pages deploy --project-name bitelog-web --branch main
 
 # 3. Docs Pages (4 static HTML pages: /, /support, /privacy, /terms)
 cd apps/docs && bun run build

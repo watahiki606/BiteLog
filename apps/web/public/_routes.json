@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "include": [
+    "/mcp",
+    "/authorize",
+    "/oauth/*",
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/*",
+    "/.well-known/oauth-authorization-server",
+    "/api/auth/signin"
+  ],
+  "exclude": []
+}
