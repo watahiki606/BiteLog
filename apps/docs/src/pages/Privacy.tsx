@@ -132,7 +132,47 @@ const sections = [
     ),
   },
   {
-    title: '6. 広告・トラッキング',
+    title: '6. AI アシスタントとの連携',
+    content: (
+      <>
+        <p className="mb-3">
+          お客様が Claude などの AI アシスタントに本アプリをつないだ場合、その AI アシスタントは、
+          お客様が会話で頼んだ操作のために本アプリのデータを読み書きします。
+          つなぐときは、本アプリのログイン画面で Apple か Google でサインインし、「見るだけ」か「記録もする」を選びます。
+        </p>
+        <p className="mb-2">「見るだけ」を選んだ場合、AI アシスタントが読めるのは次のデータです：</p>
+        <ul className="list-disc ml-5 space-y-1 mb-3">
+          <li>食事記録と、食事ごと・1日ごとの栄養の合計</li>
+          <li>栄養目標と、目標までの残り</li>
+          <li>食品の検索結果</li>
+          <li>日ごとの栄養の合計と体組成の平均</li>
+          <li>体組成の計測値</li>
+        </ul>
+        <p className="mb-2">「記録もする」を選んだ場合は、加えて次の操作ができます：</p>
+        <ul className="list-disc ml-5 space-y-1 mb-3">
+          <li>登録済みの食品で食事を記録する</li>
+          <li>食事の記録を1件消す</li>
+        </ul>
+        <p className="mb-3">
+          AI アシスタントから食品を新しく登録したり、栄養目標を変えたり、データをまとめて消したりすることはできません。
+        </p>
+        <p className="mb-3">
+          AI アシスタントに渡したデータは、その AI アシスタントの提供者のプライバシーポリシーに従って扱われます。
+          Claude の場合は Anthropic のプライバシーポリシーです。
+        </p>
+        <p className="mb-3">
+          つないだ AI アシスタントは、Web 管理画面の「AI ACCESS」か、AI アシスタント側の設定でいつでも外せます。
+          外すと、本アプリはその AI アシスタントからの読み書きを受け付けなくなります。
+        </p>
+        <p>
+          連携のために本アプリが保存するのは、どのアカウントがどの AI アシスタントに何を許したかと、そのための認証情報だけです。
+          認証情報はハッシュにして Cloudflare に保存します。会話の内容は受け取りません。
+        </p>
+      </>
+    ),
+  },
+  {
+    title: '7. 広告・トラッキング',
     content: (
       <>
         <p className="mb-3">
@@ -157,7 +197,7 @@ const sections = [
     ),
   },
   {
-    title: '7. データの利用目的',
+    title: '8. データの利用目的',
     content: (
       <>
         <p className="mb-3">収集したデータは以下の目的でのみ使用します：</p>
@@ -166,6 +206,7 @@ const sections = [
           <li>体組成の記録・表示</li>
           <li>お客様が選んだ場合の、ヘルスケアへの栄養の書き込み</li>
           <li>AI 食品画像分析の実行</li>
+          <li>お客様がつないだ AI アシスタントからの読み書きへの応答</li>
           <li>ユーザーアカウントの認証・セッション管理</li>
           <li>アプリの改善・新機能の開発</li>
           <li>関連性の高い広告の配信（Google AdMob）</li>
@@ -175,7 +216,7 @@ const sections = [
     ),
   },
   {
-    title: '8. 第三者へのデータ提供',
+    title: '9. 第三者へのデータ提供',
     content: (
       <>
         <p className="mb-3">お客様の情報を以下の第三者と共有する場合があります：</p>
@@ -183,6 +224,7 @@ const sections = [
           <li><strong className="text-fg-subtle">Google</strong> — AdMob による広告配信、Google Sign-In による認証</li>
           <li><strong className="text-fg-subtle">Apple</strong> — Apple Sign-In による認証</li>
           <li><strong className="text-fg-subtle">Cloudflare</strong> — サーバーインフラ（データ保存・API 処理）</li>
+          <li><strong className="text-fg-subtle">お客様がつないだ AI アシスタントの提供者</strong> — Claude の場合は Anthropic。お客様が会話で頼んだ操作に要るデータだけを渡します</li>
           <li><strong className="text-fg-subtle">法令・行政機関</strong> — 法的義務に基づき必要と判断される場合</li>
         </ul>
         <p className="mt-3">上記以外の第三者にお客様のデータを販売・提供することはありません。</p>
@@ -190,7 +232,7 @@ const sections = [
     ),
   },
   {
-    title: '9. お客様の権利',
+    title: '10. お客様の権利',
     content: (
       <>
         <p className="mb-3">お客様は以下の操作をいつでも行うことができます：</p>
@@ -216,6 +258,10 @@ const sections = [
             そのときに、書き込んだ値をヘルスケアに残すか消すかを選べます
           </li>
           <li>
+            <strong className="text-fg-subtle">AI アシスタントとの連携の解除</strong> —
+            Web 管理画面の「AI ACCESS」か、AI アシスタント側の設定で、いつでも外せます
+          </li>
+          <li>
             <strong className="text-fg-subtle">広告トラッキングの制限</strong> —
             iOS の設定アプリから ATT の許可をいつでも変更できます
           </li>
@@ -228,7 +274,7 @@ const sections = [
     ),
   },
   {
-    title: '10. セキュリティ',
+    title: '11. セキュリティ',
     content: (
       <>
         <p className="mb-3">お客様のデータを保護するため、以下の対策を実施しています：</p>
@@ -242,7 +288,7 @@ const sections = [
     ),
   },
   {
-    title: '11. 子どものプライバシー',
+    title: '12. 子どものプライバシー',
     content: (
       <p>
         本アプリは13歳未満の子どもからの個人情報を意図的に収集しません。
@@ -251,7 +297,7 @@ const sections = [
     ),
   },
   {
-    title: '12. ポリシーの変更',
+    title: '13. ポリシーの変更',
     content: (
       <p>
         本プライバシーポリシーは変更される場合があります。
@@ -261,7 +307,7 @@ const sections = [
     ),
   },
   {
-    title: '13. お問い合わせ',
+    title: '14. お問い合わせ',
     content: (
       <p>
         本プライバシーポリシーに関するご質問・ご要望は、{' '}
@@ -288,7 +334,7 @@ export default function Privacy() {
           <h1 className="text-3xl font-bold text-neon-cyan text-glow-cyan mb-3">
             プライバシーポリシー
           </h1>
-          <p className="text-xs text-fg-muted">最終更新日：2026年12月14日</p>
+          <p className="text-xs text-fg-muted">最終更新日：2026年12月15日</p>
         </div>
 
         <div className="space-y-8">

@@ -171,6 +171,7 @@ export default function Support() {
           <nav className="flex flex-wrap justify-center gap-3 text-xs">
             {[
               ['#features', '機能ガイド'],
+              ['#claude', 'Claude から使う'],
               ['#csv', 'CSV 仕様'],
               ['#faq', 'よくある質問'],
               ['#contact', 'お問い合わせ'],
@@ -212,6 +213,57 @@ export default function Support() {
                 </ul>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Claude */}
+      <section id="claude" className="px-6 py-16 border-b border-border">
+        <div className="mx-auto max-w-4xl">
+          <div className="mb-6">
+            <p className="text-xs tracking-widest text-neon-green mb-1">&gt; CLAUDE</p>
+            <h2 className="text-xl font-bold text-foreground">Claude から使う</h2>
+            <p className="text-fg-muted text-sm mt-1">
+              Claude に BiteLog をつなぐと、会話の中で食事を記録したり、今日の摂取量や目標までの残りを聞いたりできます。
+              claude.ai、iPhone の Claude アプリ、Claude Code で使えます。
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="border border-border bg-bg-card p-6">
+              <h3 className="text-sm font-semibold text-neon-cyan mb-3">つなぎ方</h3>
+              <ol className="list-decimal ml-5 space-y-2 text-xs text-fg-muted leading-relaxed">
+                <li>
+                  Claude の設定で「コネクタ」を開き、BiteLog を選んで「接続」を押します。
+                  一覧に無いときは「カスタムコネクタを追加」で{' '}
+                  <code className="text-neon-cyan break-all">https://bitelog-web.pages.dev/mcp</code> を入れます。
+                </li>
+                <li>BiteLog のログイン画面で、アプリと同じ Apple か Google のアカウントでサインインします。</li>
+                <li>「見るだけ」か「記録もする」を選んで許可します。</li>
+              </ol>
+            </div>
+            <div className="border border-border bg-bg-card p-6">
+              <h3 className="text-sm font-semibold text-neon-cyan mb-3">できること</h3>
+              <ul className="list-disc ml-5 space-y-1 text-xs text-fg-muted leading-relaxed">
+                <li>「今日あと何 g たんぱく質をとればいい？」のように、指定した日の記録、合計、目標までの残りを聞く</li>
+                <li>「おにぎり 鮭 を昼ごはんに記録して」のように、登録済みの食品で記録する。見つからないときは記録せず、候補を返します</li>
+                <li>「さっきの記録を消して」のように、記録を1件消す</li>
+                <li>「先月のたんぱく質と体重の推移を見せて」のように、期間の栄養と体組成を見る</li>
+              </ul>
+            </div>
+            <div className="border border-border bg-bg-card p-6">
+              <h3 className="text-sm font-semibold text-neon-cyan mb-3">できないこと</h3>
+              <ul className="list-disc ml-5 space-y-1 text-xs text-fg-muted leading-relaxed">
+                <li>新しい食品の登録。アプリで登録してから記録してください</li>
+                <li>栄養目標の変更や、データのまとめての削除</li>
+              </ul>
+            </div>
+            <div className="border border-border bg-bg-card p-6">
+              <h3 className="text-sm font-semibold text-neon-cyan mb-3">外し方</h3>
+              <p className="text-xs text-fg-muted leading-relaxed">
+                Web 管理画面の「AI ACCESS」で取り消すか、Claude の設定のコネクタで BiteLog を外します。
+                Claude から記録した食事がヘルスケアに入るのは、次に iPhone で BiteLog を開いたときです。
+              </p>
+            </div>
           </div>
         </div>
       </section>
