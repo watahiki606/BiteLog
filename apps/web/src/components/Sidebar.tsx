@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { clearSession } from '@/lib/auth';
 
-type Tab = 'food' | 'log' | 'goals' | 'stats' | 'body';
+type Tab = 'food' | 'log' | 'goals' | 'stats' | 'body' | 'ai';
 
 interface Props {
   activeTab: Tab;
@@ -16,6 +16,7 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: 'goals', label: 'NUTRITION',   icon: '◇' },
   { id: 'stats', label: 'STATISTICS',  icon: '◎' },
   { id: 'body',  label: 'BODY',        icon: '◐' },
+  { id: 'ai',    label: 'AI ACCESS',   icon: '◬' },
 ];
 
 export default function Sidebar({ activeTab, onTabChange, onLogout, isAdmin }: Props) {
