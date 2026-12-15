@@ -9,13 +9,17 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 // iOSアプリのBundle ID（Appleトークンのaud）
 export const APPLE_BUNDLE_ID = 'com.watahiki.BiteLog';
 
-// セッションJWT発行（有効期限30日）
-export async function issueSessionJwt(userId: string, secret: string): Promise<string> {
+// セッションJWT発行。有効期限は既定で30日。Worker内部で一度だけ使うJWTは短くして渡す
+export async function issueSessionJwt(
+  userId: string,
+  secret: string,
+  expiresIn: string = '30d'
+): Promise<string> {
   const key = new TextEncoder().encode(secret);
   return await new SignJWT({ sub: userId })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('30d')
+    .setExpirationTime(expiresIn)
     .sign(key);
 }
 

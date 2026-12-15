@@ -1,3 +1,4 @@
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { nutrientsFromRow } from './lib/nutrients';
 
 export type Bindings = {
@@ -10,6 +11,11 @@ export type Bindings = {
   GOOGLE_WEB_CLIENT_SECRET?: string;
   APPLE_WEB_SERVICE_ID?: string;
   OPENAI_API_KEY: string;
+  // OAuth(Claude などの AI をつなぐ入口)。OAUTH_PROVIDER は OAuthProvider が実行時に足す
+  OAUTH_KV: KVNamespace;
+  OAUTH_PROVIDER: OAuthHelpers;
+  /** この Worker の公開 origin。OAuth の発行者と MCP の資源 URL を作る */
+  PUBLIC_ORIGIN: string;
 };
 
 export type Variables = {
