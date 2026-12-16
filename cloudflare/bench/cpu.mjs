@@ -51,8 +51,12 @@ const { values: args, positionals } = parseArgs({
   },
 });
 const WORK = args.work;
+// wrangler は main のファイル名でバンドルを書き出す
+const BUNDLE_NAME = readFileSync(join(ROOT, 'wrangler.toml'), 'utf8')
+  .match(/^main\s*=\s*"src\/(.+)\.ts"/m)[1] + '.js';
 const paths = {
-  bundle: join(WORK, 'bundle', 'index.js'),
+  bundle: join(WORK, 'bundle', BUNDLE_NAME),
+  workersStub: join(WORK, 'cloudflare-workers.mjs'),
   db: join(WORK, 'bench.sqlite'),
   fixtures: join(WORK, 'fixtures'),
   tmp: join(WORK, 'tmp'),
@@ -120,6 +124,10 @@ function setup() {
   const build = spawnSync('npx', ['wrangler', 'deploy', '--dry-run', '--outdir', join(WORK, 'bundle')],
     { cwd: ROOT, encoding: 'utf8' });
   if (build.status !== 0) throw new Error(`bundle: ${build.stderr}${build.stdout}`);
+  // Node は cloudflare:workers を読めない。バンドルが使う WorkerEntrypoint だけを workerd と同じ形で置く
+  writeFileSync(paths.workersStub, 'export class WorkerEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }\n');
+  writeFileSync(paths.bundle, readFileSync(paths.bundle, 'utf8')
+    .replaceAll('from "cloudflare:workers"', `from ${JSON.stringify(pathToFileURL(paths.workersStub).href)}`));
 
   const nutrients = JSON.parse(readFileSync(join(ROOT, '..', 'shared', 'nutrients.json'), 'utf8'));
   const foods = pseudonymize(readFileSync(args.data, 'utf8').trim().split('\n').map((l) => JSON.parse(l)));
@@ -533,6 +541,8 @@ async function child(name) {
   const env = {
     DB: d1Client(d1Server(db)), WORKER_JWT_SECRET: SECRET, ADMIN_USER_ID: 'admin-user',
     GOOGLE_CLIENT_ID, OPENAI_API_KEY: 'sk-bench',
+    // 本番と同じく、API を呼ぶホスト（H）と AI 接続の入口のホストを分ける
+    PUBLIC_ORIGIN: 'https://bitelog-web.bench.local',
   };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
   const makeReq = scenario.req(id);
@@ -674,7 +684,7 @@ function profile(name) {
     sourceOf.push(current);
   }
   const keyOf = ({ functionName, url, lineNumber }) => {
-    if (url.endsWith('/bundle/index.js')) return `${functionName || '(anonymous)'} @ ${sourceOf[lineNumber] ?? '?'}:${lineNumber + 1}`;
+    if (url.endsWith(`/bundle/${BUNDLE_NAME}`)) return `${functionName || '(anonymous)'} @ ${sourceOf[lineNumber] ?? '?'}:${lineNumber + 1}`;
     if (url.endsWith('cpu.mjs')) return `${functionName || '(anonymous)'} @ harness`;
     return `${functionName || '(anonymous)'} @ ${url || '(native)'}`;
   };

@@ -87,6 +87,7 @@ const sections = [
         <ul className="list-disc ml-5 space-y-1">
           <li>言語設定（日本語・英語・システム設定に従う）</li>
           <li>アプリの使用状況データ（広告配信のため Google AdMob が収集）</li>
+          <li>サーバーへのアクセスの記録。IP アドレス、URL、日時、処理にかかった時間を、障害や性能の調査のために Cloudflare に7日間保存します</li>
         </ul>
       </>
     ),
@@ -334,7 +335,7 @@ export default function Privacy() {
           <h1 className="text-3xl font-bold text-neon-cyan text-glow-cyan mb-3">
             プライバシーポリシー
           </h1>
-          <p className="text-xs text-fg-muted">最終更新日：2026年12月15日</p>
+          <p className="text-xs text-fg-muted">最終更新日：2026年12月16日</p>
         </div>
 
         <div className="space-y-8">
