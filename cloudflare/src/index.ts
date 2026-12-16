@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { LinearRouter } from 'hono/router/linear-router';
 import type { Bindings, Variables } from './types';
 import auth from './routes/auth';
 import foodMasters from './routes/foodMasters';
@@ -13,7 +14,9 @@ import statistics from './routes/statistics';
 import aiConnections from './routes/aiConnections';
 import authorize from './oauth/authorize';
 
-const base = new Hono<{ Bindings: Bindings; Variables: Variables }>();
+// 利用者が少なく、要求の多くは温まっていない isolate に来る。既定の SmartRouter は最初の要求で
+// 道の正規表現を組み立て、それだけで CPU を約3ms 使う。LinearRouter は組み立てずに順に照らす
+const base = new Hono<{ Bindings: Bindings; Variables: Variables }>({ router: new LinearRouter() });
 
 // CORS設定（PagesドメインとローカルDevを許可）
 base.use('*', cors({
