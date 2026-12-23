@@ -126,7 +126,7 @@ CREATE INDEX IF NOT EXISTS idx_food_masters_creator_name_length ON food_masters(
 
 -- log_items: ユーザーごとの食事ログ（user_idで分離）
 CREATE TABLE IF NOT EXISTS log_items (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY COLLATE NOCASE,
   user_id TEXT NOT NULL,
   timestamp TEXT NOT NULL,
   log_date TEXT NOT NULL,
