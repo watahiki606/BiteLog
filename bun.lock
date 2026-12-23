@@ -78,11 +78,11 @@
       "version": "0.0.1",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "1.4.2",
-        "jose": "^5.9.6",
       },
       "devDependencies": {
         "@cloudflare/vitest-pool-workers": "^0.16.0",
         "@cloudflare/workers-types": "^4.20241205.0",
+        "jose": "^5.9.6",
         "typescript": "^5.5.2",
         "vitest": "^4.1.5",
         "wrangler": "^4.87.0",

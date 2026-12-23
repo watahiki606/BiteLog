@@ -11,7 +11,7 @@ export type Api = {
 };
 
 // 内部で1回の MCP 呼び出しの間だけ使う。使い回されても5分で切れる
-const INTERNAL_SESSION_TTL = '5m';
+const INTERNAL_SESSION_TTL_SECONDS = 5 * 60;
 
 /**
  * 既存の API ルートを、その利用者のセッションで呼ぶ。
@@ -19,7 +19,7 @@ const INTERNAL_SESSION_TTL = '5m';
  */
 export function createApi(userId: string, env: Bindings): Api {
   let token: Promise<string> | undefined;
-  const sessionToken = () => (token ??= issueSessionJwt(userId, env.WORKER_JWT_SECRET, INTERNAL_SESSION_TTL));
+  const sessionToken = () => (token ??= issueSessionJwt(userId, env.WORKER_JWT_SECRET, INTERNAL_SESSION_TTL_SECONDS));
 
   async function call(path: string, init: RequestInit): Promise<ApiResponse> {
     const headers = new Headers(init.headers);

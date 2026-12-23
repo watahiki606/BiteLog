@@ -49,21 +49,29 @@ export type NutritionTotals = Nutrients & {
 
 /** 記録の無い日の合計 */
 export function emptyTotals(): NutritionTotals {
-  return totalsFromRow({});
+  return totalsFromRaw([], 0);
 }
 
-/** NUTRITION_SUM_COLUMNS で集計した行を、応答の形にする。分からない栄養素は合計を省く */
-export function totalsFromRow(row: Record<string, unknown>): NutritionTotals {
+const KNOWN_COUNTS_START = NUTRIENTS.length;
+const ITEM_COUNT_AT = NUTRIENTS.length + ADDED_NUTRIENTS.length;
+
+/**
+ * NUTRITION_SUM_COLUMNS で集計した行を、応答の形にする。分からない栄養素は合計を省く。
+ * 行は raw() の配列で受け取り、start は合計の列が始まる位置。
+ * 1行に60を超える列があり、D1 の行をオブジェクトに組み立てると、それだけで CPU を食う
+ */
+export function totalsFromRaw(row: readonly unknown[], start: number): NutritionTotals {
   const totals: Record<string, unknown> = {};
+  NUTRIENTS.forEach((n, i) => {
+    const sum = row[start + i];
+    if (n.core) totals[n.id] = sum ?? 0;
+    else if (sum !== null && sum !== undefined) totals[n.id] = sum;
+  });
   const knownCounts: Record<string, number> = {};
-  for (const n of NUTRIENTS) {
-    const sum = row[n.id];
-    if (n.core) {
-      totals[n.id] = sum ?? 0;
-    } else {
-      if (sum !== null && sum !== undefined) totals[n.id] = sum;
-      knownCounts[n.id] = Number(row[knownAlias(n.column)] ?? 0);
-    }
-  }
-  return { ...(totals as Nutrients), itemCount: Number(row.item_count ?? 0), knownCounts } as NutritionTotals;
+  ADDED_NUTRIENTS.forEach((n, i) => {
+    knownCounts[n.id] = Number(row[start + KNOWN_COUNTS_START + i] ?? 0);
+  });
+  totals.itemCount = Number(row[start + ITEM_COUNT_AT] ?? 0);
+  totals.knownCounts = knownCounts;
+  return totals as NutritionTotals;
 }

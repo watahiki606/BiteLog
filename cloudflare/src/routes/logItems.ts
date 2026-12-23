@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { Bindings, Variables, LogItemRow, FoodMasterRow } from '../types';
 import { logItemToResponse } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { NUTRITION_BASE_CTE, NUTRITION_SUM_COLUMNS, totalsFromRow } from '../lib/nutritionSql';
+import { NUTRITION_BASE_CTE, NUTRITION_SUM_COLUMNS, totalsFromRaw } from '../lib/nutritionSql';
 import { NUTRIENT_COLUMNS, snapshotForStorage } from '../lib/nutrients';
 import { FM_NUTRIENT_SELECT } from '../lib/foodMasterSql';
 
@@ -100,16 +100,16 @@ const logItems = new Hono<{ Bindings: Bindings; Variables: Variables }>()
       return c.json({ error: 'from and to are required' }, 400);
     }
 
-    const { results } = await c.env.DB.prepare(
+    const rows = await c.env.DB.prepare(
       `WITH ${NUTRITION_BASE_CTE}
        SELECT log_date, meal_type,
          ${NUTRITION_SUM_COLUMNS}
        FROM base
        GROUP BY log_date, meal_type
        ORDER BY log_date ASC`
-    ).bind(userId, from, to).all<{ log_date: string; meal_type: string } & Record<string, number | null>>();
+    ).bind(userId, from, to).raw();
 
-    const items = results.map(r => ({ logDate: r.log_date, mealType: r.meal_type, ...totalsFromRow(r) }));
+    const items = rows.map((r) => ({ logDate: r[0] as string, mealType: r[1] as string, ...totalsFromRaw(r, 2) }));
     return c.json({ items });
   })
   .post('/', async (c) => {
