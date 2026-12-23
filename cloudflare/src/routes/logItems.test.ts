@@ -372,3 +372,37 @@ describe('POST /api/log-items/batch と使った回数・前回の量', () => {
   });
 });
 
+
+describe('小文字の id の記録を、iOS が送る大文字の id で直す・消す', () => {
+  // AI 接続の log_food と CSV の取り込みは小文字の UUID で記録を作り、iOS は大文字にして送る
+  const ID = '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f';
+  const FM = 'fm-case';
+
+  beforeEach(async () => {
+    await insertFoodMaster(FM, { calories: 100, portionSize: 100 }).run();
+    await insertLogItemWithMaster(ID, 'user-a', '2026-12-23', 'Dinner', FM, 100).run();
+  });
+
+  async function call(path: string, method: string, body?: unknown) {
+    return SELF.fetch(`http://localhost${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${await jwtFor('user-a')}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  it('量を直せる', async () => {
+    const res = await call(`/api/log-items/${ID.toUpperCase()}`, 'PUT', { numberOfServings: 30 });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ numberOfServings: 30 });
+  });
+
+  it('消せる', async () => {
+    const res = await call(`/api/log-items/${ID.toUpperCase()}`, 'DELETE');
+
+    expect(res.status).toBe(200);
+    const { items } = await (await call('/api/log-items?logDate=2026-12-23', 'GET')).json<{ items: unknown[] }>();
+    expect(items).toEqual([]);
+  });
+});
