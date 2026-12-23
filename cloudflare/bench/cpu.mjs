@@ -380,6 +380,12 @@ function d1Client(server) {
     async run() {
       return firstIfArray(await send(this.statement, this.params, 'NONE'));
     }
+    async raw(options) {
+      const response = firstIfArray(await send(this.statement, this.params, 'ROWS_AND_COLUMNS'));
+      if (!('results' in response)) return [];
+      const { rows, columns } = response.results;
+      return options?.columnNames ? [columns, ...rows] : rows;
+    }
   }
   return {
     prepare: (sql) => new Statement(sql),

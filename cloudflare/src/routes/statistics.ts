@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Bindings, Variables } from '../types';
 import { authMiddleware } from '../middleware/auth';
-import { NUTRITION_BASE_CTE, NUTRITION_SUM_COLUMNS, emptyTotals, totalsFromRow, type NutritionTotals } from '../lib/nutritionSql';
+import { NUTRITION_BASE_CTE, NUTRITION_SUM_COLUMNS, emptyTotals, totalsFromRaw, type NutritionTotals } from '../lib/nutritionSql';
 
 // 体組成の集計対象カラム（DB snake_case → レスポンス camelCase）。
 // 体重等は合計に意味が無いため、同日複数計測は日次 AVG で集約する。
@@ -21,7 +21,6 @@ const BODY_AVG_FIELDS = [
 type BodyKey = (typeof BODY_AVG_FIELDS)[number]['key'];
 type BodyAverages = Record<BodyKey, number | null>;
 
-type NutriRow = { log_date: string } & Record<string, number | null>;
 type BodyRow = { date: string } & Record<string, number | null>;
 
 const statistics = new Hono<{ Bindings: Bindings; Variables: Variables }>()
@@ -44,7 +43,7 @@ const statistics = new Hono<{ Bindings: Bindings; Variables: Variables }>()
        FROM base
        GROUP BY log_date
        ORDER BY log_date ASC`
-    ).bind(userId, from, to).all<NutriRow>();
+    ).bind(userId, from, to).raw();
 
     // 体組成（日次平均）。栄養の log_date と同じく、測った地域の暦日 source_date でまとめる。
     // measured_at は UTC なので、そこから日付を切り出すと朝の計測が前日に入る。
@@ -60,12 +59,12 @@ const statistics = new Hono<{ Bindings: Bindings; Variables: Variables }>()
        ORDER BY date ASC`
     ).bind(userId, from, to).all<BodyRow>();
 
-    const [{ results: nutriRows }, { results: bodyRows }] = await Promise.all([nutritionQuery, bodyQuery]);
+    const [nutriRows, { results: bodyRows }] = await Promise.all([nutritionQuery, bodyQuery]);
 
     // 日付キーで両者をマージ（サーバー側）。栄養は記録の無い日を 0 品の合計にし、体組成欠損は null。
     const nutritionByDate = new Map<string, NutritionTotals>();
     const bodyByDate = new Map<string, BodyAverages>();
-    for (const r of nutriRows) nutritionByDate.set(r.log_date, totalsFromRow(r));
+    for (const r of nutriRows) nutritionByDate.set(r[0] as string, totalsFromRaw(r, 1));
     for (const r of bodyRows) {
       const body = {} as BodyAverages;
       for (const f of BODY_AVG_FIELDS) body[f.key] = r[f.key] ?? null;
