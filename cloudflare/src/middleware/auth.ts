@@ -1,5 +1,4 @@
 import { createMiddleware } from 'hono/factory';
-import { importSPKI, jwtVerify, SignJWT } from 'jose';
 import type { Bindings, Variables } from '../types';
 
 const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
@@ -9,18 +8,38 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 // iOSアプリのBundle ID（Appleトークンのaud）
 export const APPLE_BUNDLE_ID = 'com.watahiki.BiteLog';
 
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+// セッションの JWT は自分で発行する HS256 だけなので、Web Crypto で直接署名して確かめる。
+// JWT のライブラリは、温まっていない isolate で読み込んで動かすだけで CPU を約1.3ms 使う
+const hmacKeys = new Map<string, Promise<CryptoKey>>();
+function hmacKey(secret: string): Promise<CryptoKey> {
+  let key = hmacKeys.get(secret);
+  if (!key) {
+    key = crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    hmacKeys.set(secret, key);
+  }
+  return key;
+}
+
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromBase64url = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const SESSION_HEADER = base64url(encoder.encode(JSON.stringify({ alg: 'HS256' })));
+
 // セッションJWT発行。有効期限は既定で30日。Worker内部で一度だけ使うJWTは短くして渡す
 export async function issueSessionJwt(
   userId: string,
   secret: string,
-  expiresIn: string = '30d'
+  expiresInSeconds: number = SESSION_TTL_SECONDS
 ): Promise<string> {
-  const key = new TextEncoder().encode(secret);
-  return await new SignJWT({ sub: userId })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime(expiresIn)
-    .sign(key);
+  const iat = Math.floor(Date.now() / 1000);
+  const payload = base64url(encoder.encode(JSON.stringify({ sub: userId, iat, exp: iat + expiresInSeconds })));
+  const signature = await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(`${SESSION_HEADER}.${payload}`));
+  return `${SESSION_HEADER}.${payload}.${base64url(new Uint8Array(signature))}`;
 }
 
 // セッションJWT検証
@@ -28,10 +47,16 @@ export async function verifySessionJwt(
   token: string,
   secret: string
 ): Promise<string> {
-  const key = new TextEncoder().encode(secret);
-  const { payload } = await jwtVerify(token, key);
-  if (!payload.sub) throw new Error('No sub in JWT');
-  return payload.sub;
+  const [header, payload, signature, ...rest] = token.split('.');
+  if (rest.length > 0 || !header || !payload || !signature) throw new Error('Malformed JWT');
+  const { alg, crit } = JSON.parse(decoder.decode(fromBase64url(header)));
+  if (alg !== 'HS256' || crit !== undefined) throw new Error('Unsupported JWT header');
+  const valid = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromBase64url(signature), encoder.encode(`${header}.${payload}`));
+  if (!valid) throw new Error('Invalid JWT signature');
+  const { sub, exp } = JSON.parse(decoder.decode(fromBase64url(payload)));
+  if (typeof exp !== 'number' || exp <= Math.floor(Date.now() / 1000)) throw new Error('JWT expired');
+  if (typeof sub !== 'string' || !sub) throw new Error('No sub in JWT');
+  return sub;
 }
 
 // Apple identityToken検証（RS256）
