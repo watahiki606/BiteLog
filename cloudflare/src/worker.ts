@@ -31,8 +31,17 @@ function providerFor(origin: string): OAuthProvider<Bindings> {
   return provider;
 }
 
+// OAuthProvider は、温まっていない isolate で作って最初の要求を通すまでに CPU を約1ms 使う。
+// アプリの API は OAuth も env.OAUTH_PROVIDER も使わないので、通さずに渡す。
+// ここに挙げない道は OAuthProvider を通すので、新しい道が OAUTH_PROVIDER を使っても動く
+function skipsOAuth(pathname: string): boolean {
+  if (pathname === '/health') return true;
+  return pathname.startsWith('/api/') && !pathname.startsWith('/api/ai-connections');
+}
+
 export default {
   fetch(request: Request, env: Bindings, ctx: ExecutionContext): Promise<Response> {
+    if (skipsOAuth(new URL(request.url).pathname)) return Promise.resolve(app.fetch(request, env, ctx));
     return providerFor(env.PUBLIC_ORIGIN).fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Bindings>;
