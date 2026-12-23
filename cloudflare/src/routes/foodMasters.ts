@@ -42,32 +42,45 @@ function searchCandidates(words: string[]): Candidates {
   };
 }
 
-const USED_BY_ME = `EXISTS (SELECT 1 FROM user_food_stats u
-  WHERE u.user_id = ? AND u.food_master_id = fm.id AND (u.usage_count > 0 OR u.last_used_date IS NOT NULL))`;
+const USED = '(usage_count > 0 OR last_used_date IS NOT NULL)';
+const USAGE_ORDER = 'usage_count DESC, last_used_date DESC';
 
 /**
  * 検索語の無い一覧で、先頭から count 件に入りうる食品の id。
  * 並び順は、使ったことのある食品のあと、使っていない食品を自分の食品、ほかの人の食品、国の一覧の順に並べる。
- * 使っていない食品は、それぞれの区分の中で先頭から count 件までしか前に来ないので、区分ごとに count 件だけ読む。
- * 使ったことのある食品は、回数が 0 でも最後に使った日があれば、使っていない食品より前に並ぶので全部入れる
+ * 使ったことのある食品は、回数と最後に使った日の順で count 件目までと、count 件目と回数も日も同じ食品を入れる。
+ * 同じ回数と日の食品は、作った人と名前で並ぶので、どれが前に来るかはここでは決められない。
+ * 区分ごとの食品は、使ったかどうかを問わず名前の順に count 件入れる。そのうち使った食品が k 件なら、
+ * 使っていない食品のうち名前の順で前の count - k 件が入る。一覧に要るのは、使った食品の数を count から引いた分だけなので足りる
  */
 function listCandidates(userId: string, onlyMine: boolean, count: number): Candidates {
+  // 自分の食品だけなら、ほかの人の食品を count 件に数えない
+  const mine = (alias: string) => onlyMine
+    ? ` AND EXISTS (SELECT 1 FROM food_masters m WHERE m.id = ${alias}.food_master_id AND m.created_by = ?)`
+    : '';
+  const mineBinds = onlyMine ? [userId] : [];
   const used: Candidates = {
-    sql: `SELECT food_master_id FROM user_food_stats WHERE user_id = ? AND (usage_count > 0 OR last_used_date IS NOT NULL)`,
-    binds: [userId],
+    sql: `SELECT food_master_id FROM (SELECT s.food_master_id FROM user_food_stats s
+        WHERE s.user_id = ? AND ${USED}${mine('s')} ORDER BY ${USAGE_ORDER} LIMIT ?)
+      UNION ALL
+      SELECT u.food_master_id FROM user_food_stats u
+      JOIN (SELECT s.usage_count, s.last_used_date FROM user_food_stats s
+        WHERE s.user_id = ? AND ${USED}${mine('s')} ORDER BY ${USAGE_ORDER} LIMIT 1 OFFSET ?) edge
+        ON u.usage_count = edge.usage_count AND u.last_used_date IS edge.last_used_date
+      WHERE u.user_id = ?`,
+    binds: [userId, ...mineBinds, count, userId, ...mineBinds, count - 1, userId],
   };
-  const unused = (filter: Candidates, order: string): Candidates => ({
-    sql: `SELECT id FROM (SELECT fm.id FROM food_masters fm
-      WHERE ${filter.sql} AND NOT ${USED_BY_ME} ORDER BY ${order} LIMIT ?)`,
-    binds: [...filter.binds, userId, count],
+  const byName = (filter: Candidates, order: string): Candidates => ({
+    sql: `SELECT id FROM (SELECT fm.id FROM food_masters fm WHERE ${filter.sql} ORDER BY ${order} LIMIT ?)`,
+    binds: [...filter.binds, count],
   });
   const parts = [
     used,
-    unused({ sql: 'fm.created_by = ?', binds: [userId] }, 'fm.product_name, fm.id'),
+    byName({ sql: 'fm.created_by = ?', binds: [userId] }, 'fm.product_name, fm.id'),
     ...(onlyMine ? [] : [
-      unused({ sql: `fm.created_by <> ? AND fm.created_by <> '${COMPOSITION_CREATOR}'`, binds: [userId] },
+      byName({ sql: `fm.created_by <> ? AND fm.created_by <> '${COMPOSITION_CREATOR}'`, binds: [userId] },
         'fm.product_name, fm.id'),
-      unused({ sql: `fm.created_by = '${COMPOSITION_CREATOR}'`, binds: [] },
+      byName({ sql: `fm.created_by = '${COMPOSITION_CREATOR}'`, binds: [] },
         'length(fm.product_name), fm.product_name, fm.id'),
     ]),
   ];

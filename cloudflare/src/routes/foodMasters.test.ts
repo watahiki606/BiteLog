@@ -121,6 +121,25 @@ describe('GET /api/food-masters の並び', () => {
     ]);
   });
 
+  // 無料プランでは D1 で1日に読める行が500万行まで。食品を多く作って多く使う人ほど一覧を開く
+  it('自分で作って使った食品が多くても、一覧の1ページで読む行数はページの大きさほどに収まる', async () => {
+    await env.DB.batch(Array.from({ length: 2000 }, (_, i) => insertFoodMaster(`fm-heavy-${i}`, '', `食品${i}`, 'user-a')));
+    await env.DB.batch(Array.from({ length: 50 }, (_, i) => insertFoodMaster(`fm-others-${i}`, '店', `食品${i * 40}`, 'someone-else')));
+    // 最後に使った日は秒まで持つので、回数が同じでも日はまず重ならない
+    await env.DB.batch(Array.from({ length: 2000 }, (_, i) => env.DB.prepare(
+      `INSERT INTO user_food_stats (user_id, food_master_id, usage_count, last_used_date) VALUES ('user-a', ?, ?, datetime('2026-11-01', ? || ' seconds'))`,
+    ).bind(`fm-heavy-${i}`, 1 + (i % 5), i)));
+    const { db, usage } = countingDatabase(env.DB);
+
+    const res = await app.request('/api/food-masters?limit=20&offset=0', {
+      headers: { Authorization: `Bearer ${await issueSessionJwt('user-a', TEST_SECRET)}` },
+    }, { ...env, DB: db });
+
+    expect(res.status).toBe(200);
+    expect((await res.json<{ items: unknown[] }>()).items).toHaveLength(20);
+    expect(usage.rowsRead).toBeLessThan(1000);
+  });
+
   it('onlyMine なら、自分の食品だけを返す', async () => {
     expect(await searchInOrder('onlyMine=true')).toEqual(['自分のご飯']);
   });
