@@ -23,7 +23,7 @@
 // - OpenAI と Google/Apple の鍵の取得は globalThis.fetch を差し替えて固定の応答を返す。相手の側の処理は差し引く。
 import { spawnSync } from 'node:child_process';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createHmac, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createHash, createHmac, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import nodeProcess from 'node:process';
@@ -67,6 +67,8 @@ const SECRET = 'bench-secret';
 const ME = 'user-1';
 const GOOGLE_CLIENT_ID = 'bench-google-client';
 const COMPOSITION = 'composition';
+// 本番と同じく、API を呼ぶホスト（H）と AI 接続の入口のホストを分ける
+const PUBLIC_ORIGIN = 'https://bitelog-web.bench.local';
 
 // ---------------------------------------------------------------------------
 // 共通
@@ -394,6 +396,87 @@ function d1Client(server) {
 }
 
 // ---------------------------------------------------------------------------
+// KV の shim。本番の KV は Worker の外にあるので、値の出し入れは差し引く。type: 'json' の JSON.parse は Worker の側に数える
+
+function kvStore(entries = []) {
+  const map = new Map(entries);
+  return {
+    entries: () => [...map],
+    async get(key, options) {
+      const type = typeof options === 'string' ? options : options?.type ?? 'text';
+      const value = outside(() => map.get(key) ?? null);
+      await null;
+      if (value === null) return null;
+      return type === 'json' ? JSON.parse(value) : value;
+    },
+    async put(key, value) {
+      outside(() => map.set(key, String(value)));
+      await null;
+    },
+    async delete(key) {
+      outside(() => map.delete(key));
+      await null;
+    },
+    async list({ prefix = '', limit = 1000 } = {}) {
+      const keys = outside(() => [...map.keys()].filter((k) => k.startsWith(prefix)).sort().slice(0, limit).map((name) => ({ name })));
+      await null;
+      return { keys, list_complete: true, cacheStatus: null };
+    },
+  };
+}
+
+const benchEnv = (db, kv) => ({
+  DB: d1Client(d1Server(db)), OAUTH_KV: kv, WORKER_JWT_SECRET: SECRET, ADMIN_USER_ID: 'admin-user',
+  GOOGLE_CLIENT_ID, OPENAI_API_KEY: 'sk-bench', PUBLIC_ORIGIN,
+});
+
+const base64url = (bytes) => Buffer.from(bytes).toString('base64url');
+
+/**
+ * AI 接続のアクセストークンを1つ作り、そのときの KV の中身ごと残す。
+ * 測るプロセスはこれを読み込み、OAuthProvider が温まっていない状態から /mcp を呼ぶ。手順は src/test/oauthClient.ts と同じ
+ */
+async function setupOAuth() {
+  const db = new DatabaseSync(paths.db);
+  const kv = kvStore();
+  const env = benchEnv(db, kv);
+  const app = (await import(pathToFileURL(paths.bundle).href)).default;
+  const call = (path, init) => app.fetch(new Request(`${PUBLIC_ORIGIN}${path}`, init), env, { waitUntil() {}, passThroughOnException() {} });
+  const ok = async (res, status) => {
+    if (res.status !== status) throw new Error(`oauth setup: ${res.status} ${await res.text()}`);
+    return res;
+  };
+  const redirectUri = 'https://client.example/callback';
+  const registered = await ok(await call('/oauth/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_name: 'Bench', redirect_uris: [redirectUri], token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }),
+  }), 201);
+  const clientId = (await registered.json()).client_id;
+  const verifier = base64url(randomBytes(32));
+  const challenge = base64url(createHash('sha256').update(verifier).digest());
+  const resource = `${PUBLIC_ORIGIN}/mcp`;
+  const consent = await ok(await call(`/authorize?${new URLSearchParams({
+    response_type: 'code', client_id: clientId, redirect_uri: redirectUri, code_challenge: challenge,
+    code_challenge_method: 'S256', state: 's', resource, scope: 'bitelog:read bitelog:write' })}`), 200);
+  const html = await consent.text();
+  const handle = /name="handle" value="([^"]+)"/.exec(html)[1];
+  const cookie = consent.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const approved = await ok(await call('/authorize', {
+    method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ handle, session: sessionJwt(ME), access: 'write' }),
+  }), 302);
+  const code = new URL(approved.headers.get('Location')).searchParams.get('code');
+  const token = await ok(await call('/oauth/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: clientId,
+      code_verifier: verifier, resource }),
+  }), 200);
+  writeFileSync(join(paths.fixtures, 'oauth.json'), JSON.stringify({ token: (await token.json()).access_token, kv: kv.entries() }));
+  db.close();
+}
+
+// ---------------------------------------------------------------------------
 // fetch の差し替え。相手の側（応答を作る処理）は差し引く。送る本文をバイト列にする処理は Worker の側として数える
 
 function installFetch(keys) {
@@ -449,8 +532,26 @@ const post = (path, body, type, user = ME) => new Request(H + path, {
 const fixture = (name) => readFileSync(join(paths.fixtures, name), 'utf8');
 const items = (j) => `items=${j.items?.length}`;
 
+const mcp = (message) => () => {
+  const { token } = JSON.parse(fixture('oauth.json'));
+  return () => new Request(`${PUBLIC_ORIGIN}/mcp`, {
+    method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...message }),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'MCP-Protocol-Version': '2025-11-25' },
+  });
+};
+const mcpTool = (name, args) => ({
+  req: mcp({ method: 'tools/call', params: { name, arguments: args } }),
+  check: (j) => `error=${!!(j.error || j.result?.isError)}`,
+});
+
 const SCENARIOS = {
   'health': { req: () => () => new Request(`${H}/health`), check: (j) => `ok=${j.ok}` },
+  'oauth-metadata': { req: () => () => new Request(`${PUBLIC_ORIGIN}/.well-known/oauth-authorization-server`), check: (j) => `issuer=${!!j.issuer}` },
+  'mcp-initialize': { req: mcp({ method: 'initialize', params: { protocolVersion: '2025-11-25' } }), check: (j) => `version=${j.result?.protocolVersion}` },
+  'mcp-tools-list': { req: mcp({ method: 'tools/list' }), check: (j) => `tools=${j.result?.tools?.length}` },
+  'mcp-get-day': mcpTool('get_day', { date: '2026-12-01' }),
+  'mcp-search-foods': mcpTool('search_foods', { query: '卵' }),
+  'mcp-get-stats': mcpTool('get_stats', { from: '2026-11-10', to: '2026-12-09' }),
   'auth-verify': { req: () => get('/api/auth/verify'), check: (j) => `user=${j.userId}` },
   'auth-refresh': { req: () => () => post('/api/auth/refresh', '', 'text/plain'), check: (j) => `token=${!!j.token}` },
   'signin-google': {
@@ -544,12 +645,7 @@ async function child(name) {
   const db = new DatabaseSync(dbPath);
   const id = identityKeys();
   installFetch(id.keys);
-  const env = {
-    DB: d1Client(d1Server(db)), WORKER_JWT_SECRET: SECRET, ADMIN_USER_ID: 'admin-user',
-    GOOGLE_CLIENT_ID, OPENAI_API_KEY: 'sk-bench',
-    // 本番と同じく、API を呼ぶホスト（H）と AI 接続の入口のホストを分ける
-    PUBLIC_ORIGIN: 'https://bitelog-web.bench.local',
-  };
+  const env = benchEnv(db, kvStore(JSON.parse(fixture('oauth.json')).kv));
   const ctx = { waitUntil() {}, passThroughOnException() {} };
   const makeReq = scenario.req(id);
 
@@ -729,7 +825,10 @@ function profile(name) {
 }
 
 const [command, name] = positionals;
-if (command === 'setup') setup();
+if (command === 'setup') {
+  setup();
+  await setupOAuth();
+}
 else if (command === 'run') run();
 else if (command === 'child') await child(name);
 else if (command === 'profile') profile(name);
